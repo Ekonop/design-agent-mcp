@@ -4,8 +4,9 @@ Run it as a stdio MCP server:
 
     python server.py
 
-and point your AI coding agent (Claude/Cursor/Codex/...) at it. All tools are
-stateless except for a lightweight in-process session used by ``get_all_rules``.
+and point your AI coding agent (Claude/Cursor/Codex/...) at it. Every tool result
+depends only on its own inputs; a lightweight in-process session (reported by
+``get_all_rules``) accumulates context, rules and style profiles.
 
 Tools:
     create_design_brief   — idea -> structured JSON brief (name, audience, screens, constraints)
@@ -60,9 +61,13 @@ def _configure_logging() -> None:
 
     file_log = os.getenv("DESIGN_AGENT_LOG_FILE")
     if file_log:
-        file_handler = logging.FileHandler(file_log, encoding="utf-8")
-        file_handler.setFormatter(logging.Formatter("[%(asctime)s] %(name)s %(levelname)s %(message)s"))
-        logger.addHandler(file_handler)
+        try:
+            file_handler = logging.FileHandler(file_log, encoding="utf-8")
+        except OSError as exc:
+            logger.warning("DESIGN_AGENT_LOG_FILE %r is not writable (%s); file logging disabled", file_log, exc)
+        else:
+            file_handler.setFormatter(logging.Formatter("[%(asctime)s] %(name)s %(levelname)s %(message)s"))
+            logger.addHandler(file_handler)
 
 
 _configure_logging()
@@ -124,7 +129,8 @@ server = MCPServer(
     instructions=(
         "Design critic and guide for mobile apps. Workflow: create_design_brief -> analyze_references -> "
         "generate the UI code -> run_deslop_check -> score_screen. Tools are local and offline-first; "
-        "statelessness is preserved per call except for a lightweight session used by get_all_rules."
+        "Each tool result depends only on its own inputs; a lightweight session accumulates "
+        "rules and context for get_all_rules."
     ),
 )
 
@@ -140,7 +146,7 @@ def create_design_brief(
 ) -> DesignBrief:
     """Create a structured design brief from a one-sentence app idea.
 
-    Returns the generated product name, tagline, detected category, target persona,
+    Returns the generated product name, tagline, detected category (key + label), target persona,
     3-5 key screens with their primary action, design constraints, a recommended
     style profile, and 3-5 reference apps to analyse next.
     """
@@ -165,7 +171,7 @@ def generate_reference_list(
 def analyze_references(
     urls: Annotated[list[str], Field(description="Reference URLs to fetch and analyse. Fetching may fail (no network / client-rendered pages); failures fall back to the knowledge base.")] | None = None,
     descriptions: Annotated[list[str], Field(description="Text descriptions of reference apps/screens when URLs are unavailable.")] | None = None,
-    category: Annotated[str | None, Field(description="Optional category hint for the knowledge-base fallback.")] = None,
+    category: Annotated[str | None, Field(description="Optional category hint (resolves the recommended style and the knowledge-base fallback).")] = None,
     context: Annotated[str | None, Field(description="Optional extra context.")] = None,
 ) -> ReferenceAnalysis:
     """Analyse reference apps and distill concrete design constraints.

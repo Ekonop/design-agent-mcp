@@ -69,7 +69,8 @@ def reset_session() -> None:
 
 
 def get_session() -> SessionState:
-    return _session
+    with _session_lock:
+        return _session
 
 
 def _record_call(tool: str) -> None:
@@ -228,11 +229,19 @@ def analyze_references(
                 )
             )
             continue
-        results.append(analysis.analyze_url(url, timeout=min(PER_URL_TIMEOUT_SECONDS, remaining)))
+        results.append(
+            analysis.analyze_url(url, timeout=min(PER_URL_TIMEOUT_SECONDS, remaining), deadline=deadline)
+        )
     for i, description in enumerate(inp.descriptions):
         results.append(analysis.analyze_description(description, i + 1))
 
-    succeeded = [r for r in results if r.status == "analyzed" and r.kind != "knowledge_base" and _has_evidence(r)]
+    succeeded = [
+        r
+        for r in results
+        if r.status == "analyzed"
+        and r.kind != "knowledge_base"
+        and (r.kind != "url" or _has_evidence(r))
+    ]
     recommended = CATEGORY_PROFILES[resolved_category].get("recommended_style")
 
     kb_results: list[ReferenceResult] = []
@@ -321,7 +330,7 @@ _TOUCH_TARGET_RE = re.compile(
 )
 _CENTER_CODE_RE = re.compile(r"text-align\s*:\s*center|justify-content\s*:\s*center", re.IGNORECASE)
 _EQUAL_GRID_RE = re.compile(
-    r"grid-template-columns\s*:\s*(?:repeat\s*\(\s*[2-9]\s*,\s*(?:1fr|fr|auto)|(?:1fr(?:\s+1fr){2,}))",
+    r"grid-template-columns\s*:\s*(?:repeat\s*\(\s*[2-9]\s*,\s*(?:1fr|fr|auto)|(?:1fr(?:\s+1fr)+))",
     re.IGNORECASE,
 )
 _GENERIC_COPY_RE = re.compile(
@@ -502,7 +511,7 @@ def run_deslop_check(
         )
 
     # 8. Emoji / marketing copy
-    emoji_hit = bool(_EMOJI_RE.search(desc)) or bool(_EMOJI_RE.search(code)) if code else bool(_EMOJI_RE.search(desc))
+    emoji_hit = bool(_EMOJI_RE.search(desc)) or bool(code and _EMOJI_RE.search(code))
     copy_hit = bool(_GENERIC_COPY_RE.search(desc)) or bool(code and _GENERIC_COPY_RE.search(code))
     if copy_hit or emoji_hit:
         issues.append(

@@ -179,12 +179,12 @@ readme-motion check docs/assets
 .venv/bin/python -m unittest discover -s tests -v
 ```
 
-39 tests cover briefs (determinism, validation, screen count), references (descriptions,
-knowledge-base fallback, URL extraction and 404 handling against a local HTTP server, blocked
-loopback, client-rendered empty pages), parsing helpers (hex with alpha, spacing vs font-size),
-deslop (sloppy vs clean screens, negated mentions, code-only snippets), scoring bounds/averaging,
-session rules/context/dedupe, and a real MCP stdio roundtrip that launches `server.py` and
-calls every tool.
+53 tests cover briefs (determinism, validation, screen count), references (descriptions,
+knowledge-base fallback, URL extraction/404/redirect validation/credential redaction against a
+local HTTP server or mocked HTTP, blocked loopback, client-rendered empty pages), parsing helpers
+(hex with alpha, spacing vs font-size, negation), deslop (sloppy vs clean screens, negated
+mentions, code-only snippets), scoring bounds/averaging, session rules/context/dedupe, and a real
+MCP stdio roundtrip that launches `server.py` and calls every tool.
 
 ## Limitations
 

@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import os
+import socket
 import sys
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+
+import requests
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
@@ -120,6 +123,10 @@ class ReferenceTests(unittest.TestCase):
         first = result.results[0]
         self.assertIn("sizes: 16px, 28px", first.typography or "")
 
+    def test_description_negated_accent_color_is_ignored(self) -> None:
+        result = analysis.analyze_description("Dark layout, bold 28px titles, 16px body, no #6366f1 accent")
+        self.assertNotIn("uses common default accent", result.notes or "")
+
 
 class ParsingTests(unittest.TestCase):
     def test_hex_normalization_handles_alpha_forms(self) -> None:
@@ -144,6 +151,16 @@ class ParsingTests(unittest.TestCase):
         self.assertEqual(values, [16, 12])
         self.assertEqual(analysis.extract_described_spacing("font sizes 13px and 15px"), [])
 
+    def test_described_spacing_matches_grid_phrasing(self) -> None:
+        values = analysis.extract_described_spacing("8px grid, 4/8dp grid, 16pt grid")
+        self.assertIn(8, values)
+        self.assertIn(16, values)
+
+    def test_described_font_sizes_handle_units_and_lists(self) -> None:
+        self.assertEqual(analysis.extract_described_font_sizes("font sizes 13px and 15px"), [13, 15])
+        self.assertEqual(analysis.extract_described_font_sizes("display grid with 16px padding"), [])
+        self.assertEqual(analysis.extract_described_font_sizes("titles 2rem bold"), [32])
+
     def test_strip_negated_removes_only_negated_terms(self) -> None:
         cleaned = analysis.strip_negated("Flat surface, no gradients, no glass, no purple, instead of shadows")
         self.assertNotIn("gradient", cleaned.lower())
@@ -153,6 +170,22 @@ class ParsingTests(unittest.TestCase):
         self.assertIn("flat surface", cleaned.lower())
         # A positive mention is preserved
         self.assertIn("gradient", analysis.strip_negated("Purple gradient hero").lower())
+
+    def test_strip_negated_does_not_bridge_unrelated_phrases(self) -> None:
+        cleaned = analysis.strip_negated("There is no doubt the gradient is too strong")
+        self.assertIn("gradient", cleaned.lower())
+
+    def test_strip_negated_handles_want_and_lists(self) -> None:
+        self.assertNotIn("purple", analysis.strip_negated("I don't want a purple gradient").lower())
+        cleaned = analysis.strip_negated("Avoid gradients and glass effects").lower()
+        self.assertNotIn("gradient", cleaned)
+        self.assertNotIn("glass", cleaned)
+
+    def test_short_aliases_use_word_boundaries(self) -> None:
+        from design_agent.analysis import match_visual_cues
+
+        self.assertNotIn("bottom primary action", match_visual_cues("fabric store"))
+        self.assertIn("bottom primary action", match_visual_cues("add a fab at the bottom"))
 
 
 class UrlFetchTests(unittest.TestCase):
@@ -248,6 +281,123 @@ class UrlFetchTests(unittest.TestCase):
         self.assertTrue(any(r.kind == "knowledge_base" and r.status == "fallback" for r in result.results))
 
 
+class _FakeResponse:
+    def __init__(self, status: int, headers: dict[str, str] | None = None, body: bytes = b"", url: str = "https://example.com/"):
+        self.status_code = status
+        self.headers = headers or {}
+        self._body = body
+        self.url = url
+        self.encoding = "utf-8"
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc_info):
+        return False
+
+    def iter_content(self, chunk_size: int = 65536):
+        if self._body:
+            yield self._body
+
+    def raise_for_status(self) -> None:
+        if self.status_code >= 400:
+            raise requests.HTTPError(f"{self.status_code} Client Error: Not Found for url: {self.url}")
+
+
+def _public_getaddrinfo(host, port, *args, **kwargs):
+    address = "93.184.216.34" if host == "example.com" else host
+    return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (address, port))]
+
+
+class MockedFetchTests(unittest.TestCase):
+    """URL fetching edge cases with requests + DNS mocked out (no network needed)."""
+
+    def setUp(self) -> None:
+        core.reset_session()
+
+    def _analyze(self, side_effect):
+        with patch.dict(os.environ, {"DESIGN_AGENT_ALLOW_PRIVATE_URLS": ""}), patch(
+            "design_agent.analysis.socket.getaddrinfo", side_effect=_public_getaddrinfo
+        ), patch("design_agent.analysis.requests.get", side_effect=side_effect):
+            return analysis.analyze_url("https://example.com/")
+
+    def test_redirect_to_private_host_is_blocked_on_second_hop(self) -> None:
+        responses = [
+            _FakeResponse(302, {"location": "http://169.254.169.254/latest/meta-data/"}),
+            _FakeResponse(200, {"content-type": "text/html"}, b"<html>internal</html>"),
+        ]
+        calls: list[str] = []
+
+        def fake_get(url, **kwargs):
+            calls.append(url)
+            return responses.pop(0)
+
+        result = self._analyze(fake_get)
+        self.assertEqual(result.status, "fetch_failed")
+        self.assertIn("blocked", (result.notes or "").lower())
+        self.assertEqual(calls, ["https://example.com/"])
+
+    def test_redirect_loop_is_capped(self) -> None:
+        calls: list[str] = []
+
+        def fake_get(url, **kwargs):
+            calls.append(url)
+            return _FakeResponse(302, {"location": "/next"})
+
+        result = self._analyze(fake_get)
+        self.assertEqual(result.status, "fetch_failed")
+        self.assertIn("redirect", (result.notes or "").lower())
+        self.assertEqual(len(calls), analysis.MAX_REDIRECTS + 1)
+
+    def test_redirect_to_public_page_is_followed(self) -> None:
+        responses = [
+            _FakeResponse(302, {"location": "/final"}),
+            _FakeResponse(
+                200,
+                {"content-type": "text/html; charset=utf-8"},
+                b"<html><head><title>Final</title></head><body><h1>Dark mode dashboard</h1></body></html>",
+                url="https://example.com/final",
+            ),
+        ]
+
+        def fake_get(url, **kwargs):
+            return responses.pop(0)
+
+        result = self._analyze(fake_get)
+        self.assertEqual(result.status, "analyzed")
+        self.assertIn("Final URL: https://example.com/final", result.notes or "")
+
+    def test_credentials_are_redacted_from_error_notes(self) -> None:
+        def fake_get(url, **kwargs):
+            raise requests.ConnectionError("Max retries exceeded for url: http://user:secret@example.com/x")
+
+        result = self._analyze(fake_get)
+        self.assertEqual(result.status, "fetch_failed")
+        self.assertNotIn("secret", result.notes or "")
+        self.assertIn("Could not fetch page", result.notes or "")
+
+    def test_media_query_only_dark_mode(self) -> None:
+        html = (
+            b"<html><head><title>Site</title><style>"
+            b"@media (prefers-color-scheme: dark) { .card { color: #eee; } }"
+            b"</style></head><body><h1>Dashboard</h1></body></html>"
+        )
+        result = self._analyze(lambda url, **kwargs: _FakeResponse(200, {"content-type": "text/html"}, html))
+        self.assertIn("dark mode", result.visual_keywords)
+
+    def test_floating_label_does_not_count_as_fab(self) -> None:
+        html = b"<html><body><label class='floating'>Email</label><p>Fabric store</p></body></html>"
+        result = self._analyze(lambda url, **kwargs: _FakeResponse(200, {"content-type": "text/html"}, html))
+        self.assertIsNone(result.button_placement)
+
+    def test_url_budget_skips_remaining_urls(self) -> None:
+        with patch.object(core, "MAX_TOTAL_URL_SECONDS", 0.0):
+            result = core.analyze_references(urls=["https://example.com/"])
+        first = result.results[0]
+        self.assertEqual(first.status, "fetch_failed")
+        self.assertIn("budget", (first.notes or "").lower())
+
+
 class DeslopTests(unittest.TestCase):
     def setUp(self) -> None:
         core.reset_session()
@@ -318,6 +468,14 @@ class DeslopTests(unittest.TestCase):
         traits = {issue.trait for issue in report.issues}
         self.assertIn("symmetry", traits)
 
+    def test_two_column_equal_grid_triggers_symmetry(self) -> None:
+        report = core.run_deslop_check(
+            "Dashboard with bold 28px titles, 16px body, 16px margins",
+            ".row { grid-template-columns: 1fr 1fr; }",
+        )
+        traits = {issue.trait for issue in report.issues}
+        self.assertIn("symmetry", traits)
+
     def test_alpha_hex_colors_are_detected_as_ai_defaults(self) -> None:
         report = core.run_deslop_check("Dashboard with bold titles and 16px body, #6366f1ff buttons")
         traits = {issue.trait for issue in report.issues}
@@ -352,17 +510,18 @@ class ScoringTests(unittest.TestCase):
         self.assertLessEqual(len(result.improvements), 5)
 
     def test_score_with_code_snippet_uses_font_sizes(self) -> None:
-        result = core.score_screen(
-            "Settings screen with high contrast text and a bottom tab bar",
+        description = "Settings screen with high contrast text and a bottom tab bar"
+        without_code = core.score_screen(description)
+        with_code = core.score_screen(
+            description,
             ".title { font-size: 28px; } .body { font-size: 16px; } .hint { font-size: 11px; }",
         )
-        self.assertGreaterEqual(result.cognitive_load_score, 1)
-        self.assertLessEqual(result.cognitive_load_score, 10)
+        self.assertGreater(with_code.cognitive_load_score, without_code.cognitive_load_score)
+        self.assertGreater(with_code.visual_clarity_score, without_code.visual_clarity_score)
         expected = round(
-            (result.cognitive_load_score + result.visual_clarity_score + result.thumb_friendly_score) / 3, 1
+            (with_code.cognitive_load_score + with_code.visual_clarity_score + with_code.thumb_friendly_score) / 3, 1
         )
-        self.assertEqual(result.total_score, expected)
-        self.assertTrue(result.strengths)
+        self.assertEqual(with_code.total_score, expected)
 
     def test_negated_mentions_do_not_penalize_score(self) -> None:
         result = core.score_screen(

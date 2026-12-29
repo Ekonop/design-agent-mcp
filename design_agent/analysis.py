@@ -7,6 +7,7 @@ import ipaddress
 import os
 import re
 import socket
+import time
 from collections import Counter
 from typing import Literal
 from urllib.parse import urljoin, urlparse
@@ -100,7 +101,7 @@ FIXED_BOTTOM_RE = re.compile(
     r"position\s*:\s*(?:fixed|sticky)[^}{]{0,240}?\bbottom\b"
     r"|\bbottom-(?:nav|bar|sheet|tab)\b"
     r"|\bfab\b"
-    r"|\bfloating(?:[-_ ]action)?\b"
+    r"|\bfloating[-_ ]action\b"
     r"|\bfixed\s+bottom\b",
     re.IGNORECASE,
 )
@@ -110,32 +111,37 @@ EMOJI_RE = re.compile(
 
 # Spacing values explicitly labelled as spacing in prose ("16px margins", "padding of 12px", "8px gaps")
 _DESCRIBED_SPACING_RE = re.compile(
-    r"(?:margins?|paddings?|gaps?|spacing|insets?)\s*(?:of|is|are|:|=)?\s*(\d+(?:\.\d+)?)\s*(?:px|pt|dp)\b"
-    r"|(\d+(?:\.\d+)?)\s*(?:px|pt|dp)\s+(?:\w+\s+){0,2}?(?:margins?|paddings?|gaps?|spacing|insets?)\b"
+    r"(?:margins?|paddings?|gaps?|spacing|insets?|grids?)\s*(?:of|is|are|:|=)?\s*(\d+(?:\.\d+)?)\s*(?:px|pt|dp)\b"
+    r"|(\d+(?:\.\d+)?)\s*(?:px|pt|dp)\s+(?:\w+\s+){0,2}?(?:margins?|paddings?|gaps?|spacing|insets?|grids?)\b"
     r"|(\d+(?:\.\d+)?)\s*(?:px|pt|dp)\s+between\b",
     re.IGNORECASE,
 )
 
 # Font sizes explicitly tied to type words in prose ("titles (28px bold)", "body 16px", "16px body")
-_FONT_SIZE_WORDS = r"(?:fonts?|text|type|titles?|headings?|subtitles?|captions?|labels?|display|body)"
+_FONT_SIZE_WORDS = r"(?:fonts?|text|type|titles?|headings?|subtitles?|captions?|labels?|body)"
+_SIZE_TOKEN = r"\d+(?:\.\d+)?\s*(?:px|pt|dp|rem)\b"
 _DESCRIBED_FONT_SIZE_RE = re.compile(
-    rf"\b{_FONT_SIZE_WORDS}\b[^.;\n]{{0,24}}?(\d+(?:\.\d+)?)\s*(?:px|pt|dp|rem)\b"
-    rf"|(\d+(?:\.\d+)?)\s*(?:px|pt|dp|rem)\s+(?:\w+\s+){{0,1}}{_FONT_SIZE_WORDS}\b",
+    rf"\b{_FONT_SIZE_WORDS}\b[^.;\n]{{0,24}}?{_SIZE_TOKEN}(?:\s*(?:and|/)\s*{_SIZE_TOKEN})*"
+    rf"|{_SIZE_TOKEN}\s+(?:\w+\s+){{0,1}}{_FONT_SIZE_WORDS}\b",
     re.IGNORECASE,
 )
+_FONT_SIZE_TOKEN_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(px|pt|dp|rem)\b", re.IGNORECASE)
 
 # Negation-aware matching: phrases like "no gradients" / "instead of shadows" must not read as a trait.
 _NEGATABLE_TERMS = (
     r"gradients?|градиент\w*|glassmorphism|glass|frosted|backdrop[-\s]?blur|blur|"
     r"shadows?|glows?|glowing|purple|indigo|violet|lavender|pink|"
     r"symmetr(?:y|ical|ically|ic)|centered|centred|"
+    r"bold|heavy|serifs?|sans(?:[-\s]serif)?|"
     r"pure\s+black|pure\s+white|black|white|emojis?|cards?|accents?(?:\s+colou?rs?)?"
 )
-_NEGATED_RE = re.compile(
-    r"\b(?:"
-    r"(?:does|do)\s+not\s+(?:use|add)|doesn'?t\s+(?:use|add)|don'?t\s+(?:use|add)|"
+_NEGATION_PREFIX = (
+    r"(?:does|do)\s+not\s+(?:use|add|want)|doesn'?t\s+(?:use|add|want)|don'?t\s+(?:use|add|want)|"
     r"never\s+(?:use|add)|instead\s+of|rather\s+than|free\s+of|without|avoid(?:s|ing)?|zero|no|not"
-    r")\b(?:\W+[\w-]+){0,2}?\W+(?:" + _NEGATABLE_TERMS + r")\b",
+)
+_NEGATED_RE = re.compile(
+    r"\b(?:" + _NEGATION_PREFIX + r")\b(?:\W+[\w-]+){0,1}?\W+(?:" + _NEGATABLE_TERMS + r")\b"
+    r"(?:\s+(?:and|or)\s+(?:\w+\s+){0,1}(?:" + _NEGATABLE_TERMS + r")\b)*",
     re.IGNORECASE,
 )
 
@@ -212,15 +218,28 @@ def extract_described_spacing(text: str) -> list[int]:
     return [v for v in values if 3 <= v <= 64]
 
 
+def _font_size_to_px(number: str, unit: str) -> float | None:
+    try:
+        value = float(number)
+    except ValueError:
+        return None
+    unit = unit.lower()
+    if unit == "rem":
+        value *= 16
+    elif unit == "pt":
+        value *= 1.333
+    return value
+
+
 def extract_described_font_sizes(text: str) -> list[int]:
-    """Font sizes tied to type words in prose ("titles (28px bold)", "body 16px")."""
+    """Font sizes tied to type words in prose ("titles (28px bold)", "body 16px and 18px")."""
     values: list[int] = []
-    for g1, g2 in _DESCRIBED_FONT_SIZE_RE.findall(text or ""):
-        raw = g1 or g2
-        if raw:
-            value = float(raw)
-            values.append(round(value))
-    return [v for v in values if 8 <= v <= 96]
+    for chunk in _DESCRIBED_FONT_SIZE_RE.findall(text or ""):
+        for number, unit in _FONT_SIZE_TOKEN_RE.findall(chunk):
+            value = _font_size_to_px(number, unit)
+            if value is not None and 8 <= value <= 96:
+                values.append(round(value))
+    return values
 
 
 def strip_negated(text: str) -> str:
@@ -228,12 +247,19 @@ def strip_negated(text: str) -> str:
     return _NEGATED_RE.sub(" ", text or "")
 
 
+def _alias_matches(alias: str, lower: str) -> bool:
+    """Short alphanumeric aliases ("fab", "no radius") must match whole words, not substrings."""
+    if len(alias) <= 4 and alias.isalnum():
+        return re.search(rf"\b{re.escape(alias)}\b", lower) is not None
+    return alias in lower
+
+
 def match_visual_cues(text: str) -> list[str]:
     """Return canonical visual-cue labels matched in free text."""
     lower = (text or "").lower()
     found: list[str] = []
     for label, aliases in VISUAL_CUES.items():
-        if any(alias in lower for alias in aliases):
+        if any(_alias_matches(alias.lower(), lower) for alias in aliases):
             found.append(label)
     return found
 
@@ -268,11 +294,20 @@ def _extract_meta(html: str) -> str:
     """Collect description / og / theme-color meta content, regardless of attribute order."""
     parts: list[str] = []
     for tag in re.findall(r"<meta\b[^>]*>", html, flags=re.IGNORECASE):
-        attrs = dict(re.findall(r"""([\w:-]+)\s*=\s*["']([^"']*)["']""", tag))
+        attrs: dict[str, str] = {}
+        for name, dq, sq, bare in re.findall(
+            r"""([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))""", tag
+        ):
+            attrs[name.lower()] = dq or sq or bare
         key = (attrs.get("name") or attrs.get("property") or "").lower()
         if key in ("description", "og:title", "og:description", "theme-color") and attrs.get("content"):
             parts.append(attrs["content"])
     return " ".join(parts)
+
+
+def _redact_credentials(text: str) -> str:
+    """Strip userinfo (user:pass@) from any URLs embedded in an error message."""
+    return re.sub(r"(https?://)[^/\s@]+@", r"\1", text or "")
 
 
 # ---------------------------------------------------------------------------
@@ -323,7 +358,7 @@ def _validate_url_target(url: str) -> None:
     port = port or (443 if parsed.scheme == "https" else 80)
     try:
         infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
-    except socket.gaierror as exc:
+    except (OSError, UnicodeError) as exc:
         raise BlockedUrlError(f"could not resolve host {host!r}") from exc
     addresses = {str(info[4][0]).split("%")[0] for info in infos}
     for address in addresses:
@@ -334,13 +369,22 @@ def _validate_url_target(url: str) -> None:
             )
 
 
-def _fetch_page(url: str, timeout: float) -> tuple[str, str]:
-    """Fetch a URL with a size cap, validating every redirect hop against non-public addresses."""
+def _fetch_page(url: str, timeout: float, deadline: float | None = None) -> tuple[str, str]:
+    """Fetch a URL with a size cap, validating every redirect hop against non-public addresses.
+
+    ``deadline`` (a ``time.monotonic()`` value) caps the whole redirect chain, not just one hop.
+    """
     current = url
     for _hop in range(MAX_REDIRECTS + 1):
         _validate_url_target(current)
+        hop_timeout = timeout
+        if deadline is not None:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0.1:
+                raise BlockedUrlError("URL fetch time budget exhausted")
+            hop_timeout = min(timeout, remaining)
         with requests.get(
-            current, headers=REQUEST_HEADERS, timeout=timeout, stream=True, allow_redirects=False
+            current, headers=REQUEST_HEADERS, timeout=hop_timeout, stream=True, allow_redirects=False
         ) as resp:
             if resp.status_code in (301, 302, 303, 307, 308):
                 location = resp.headers.get("location")
@@ -370,7 +414,7 @@ def _fetch_page(url: str, timeout: float) -> tuple[str, str]:
     raise BlockedUrlError(f"too many redirects (max {MAX_REDIRECTS})")
 
 
-def analyze_url(url: str, timeout: float = 8.0) -> ReferenceResult:
+def analyze_url(url: str, timeout: float = 8.0, deadline: float | None = None) -> ReferenceResult:
     """Fetch a URL and extract concrete UI patterns from its HTML/CSS."""
     normalized = _normalize_url(url)
     parsed = urlparse(normalized)
@@ -383,7 +427,7 @@ def analyze_url(url: str, timeout: float = 8.0) -> ReferenceResult:
         )
 
     try:
-        final_url, html = _fetch_page(normalized, timeout)
+        final_url, html = _fetch_page(normalized, timeout, deadline)
     except BlockedUrlError as exc:
         return ReferenceResult(
             source=url,
@@ -396,14 +440,14 @@ def analyze_url(url: str, timeout: float = 8.0) -> ReferenceResult:
             source=url,
             kind="url",
             status="fetch_failed",
-            notes=f"Could not fetch page ({type(exc).__name__}: {exc}). Use a text description of the app instead.",
+            notes=f"Could not fetch page ({type(exc).__name__}: {_redact_credentials(str(exc))}). Use a text description of the app instead.",
         )
     except Exception as exc:  # defensive: never crash the tool on a page
         return ReferenceResult(
             source=url,
             kind="url",
             status="fetch_failed",
-            notes=f"Could not analyse page ({type(exc).__name__}: {exc}). Use a text description instead.",
+            notes=f"Could not analyse page ({type(exc).__name__}: {_redact_credentials(str(exc))}). Use a text description instead.",
         )
 
     text = _strip_html(html)
@@ -542,7 +586,7 @@ def analyze_description(description: str, index: int = 1) -> ReferenceResult:
     clean = strip_negated(description)
     label = description.strip()[:70] + ("..." if len(description.strip()) > 70 else "")
     keywords = match_visual_cues(clean)
-    colors = extract_hex_colors(description)
+    colors = extract_hex_colors(clean)
     spacing_values = extract_described_spacing(clean)
     font_sizes = extract_described_font_sizes(clean)
 
@@ -654,7 +698,7 @@ def profile_constraints(profile_names: list[str]) -> list[str]:
 
 
 def infer_constraints(results: list[ReferenceResult]) -> list[str]:
-    """Distil concrete constraints from analysis results, preserving order (no truncation)."""
+    """Distil concrete constraints from analysis results, preserving order (the caller caps the list)."""
     constraints: list[str] = []
     for result in results:
         if result.kind == "knowledge_base":
