@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 608 854" width="608" height="854" role="img" aria-label="The AI coding agent calls the deslop MCP server over stdio: create a brief, analyse references, write the UI, then run the deslop check and score the screen.">
+  <title>Brief → Reference → Deslop → Score</title>
+  <desc>The AI coding agent calls the deslop MCP server over stdio: create a brief, analyse references, write the UI, then run the deslop check and score the screen.</desc>
+  <defs>
+    <style>
+      .sans{font-family:-apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Inter, sans-serif}
+      .mono{font-family:ui-monospace, "SF Mono", Menlo, Consolas, monospace}
+      .msg{animation:rmMsg 0.38s cubic-bezier(.2,.7,.2,1) both}
+      @keyframes rmMsg{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+      .seq-flow{stroke-dasharray:5 11;animation:rmDash 1.4s linear infinite}
+      .seq-dash{stroke-dasharray:7 5;animation:rmDash 1.4s linear infinite}
+      @keyframes rmDash{from{stroke-dashoffset:24}to{stroke-dashoffset:0}}
+      @media (prefers-reduced-motion: reduce){.msg,.seq-flow,.seq-dash{animation:none!important}}
+    </style>
+    <linearGradient id="rmBg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#f4f7fb"/></linearGradient>
+    <linearGradient id="rmM0" gradientUnits="userSpaceOnUse" x1="104" y1="0" x2="304" y2="0"><stop offset="0%" stop-color="#16a34a"/><stop offset="100%" stop-color="#2563eb"/></linearGradient>
+    <linearGradient id="rmM1" gradientUnits="userSpaceOnUse" x1="304" y1="0" x2="504" y2="0"><stop offset="0%" stop-color="#16a34a"/><stop offset="100%" stop-color="#2563eb"/></linearGradient>
+    <linearGradient id="rmM2" gradientUnits="userSpaceOnUse" x1="304" y1="0" x2="504" y2="0"><stop offset="0%" stop-color="#16a34a"/><stop offset="100%" stop-color="#2563eb"/></linearGradient>
+    <linearGradient id="rmM3" gradientUnits="userSpaceOnUse" x1="104" y1="0" x2="304" y2="0"><stop offset="0%" stop-color="#16a34a"/><stop offset="100%" stop-color="#2563eb"/></linearGradient>
+    <linearGradient id="rmM4" gradientUnits="userSpaceOnUse" x1="104" y1="0" x2="304" y2="0"><stop offset="0%" stop-color="#2563eb"/><stop offset="100%" stop-color="#4f46e5"/></linearGradient>
+    <linearGradient id="rmM5" gradientUnits="userSpaceOnUse" x1="304" y1="0" x2="504" y2="0"><stop offset="0%" stop-color="#16a34a"/><stop offset="100%" stop-color="#2563eb"/></linearGradient>
+    <linearGradient id="rmM6" gradientUnits="userSpaceOnUse" x1="104" y1="0" x2="304" y2="0"><stop offset="0%" stop-color="#16a34a"/><stop offset="100%" stop-color="#2563eb"/></linearGradient>
+    <linearGradient id="rmM8" gradientUnits="userSpaceOnUse" x1="104" y1="0" x2="304" y2="0"><stop offset="0%" stop-color="#2563eb"/><stop offset="100%" stop-color="#4f46e5"/></linearGradient>
+    <linearGradient id="rmM9" gradientUnits="userSpaceOnUse" x1="104" y1="0" x2="304" y2="0"><stop offset="0%" stop-color="#16a34a"/><stop offset="100%" stop-color="#2563eb"/></linearGradient>
+    <linearGradient id="rmM10" gradientUnits="userSpaceOnUse" x1="104" y1="0" x2="304" y2="0"><stop offset="0%" stop-color="#16a34a"/><stop offset="100%" stop-color="#2563eb"/></linearGradient>
+    <linearGradient id="rmM11" gradientUnits="userSpaceOnUse" x1="104" y1="0" x2="304" y2="0"><stop offset="0%" stop-color="#16a34a"/><stop offset="100%" stop-color="#2563eb"/></linearGradient>
+  </defs>
+
+  <rect x="0" y="0" width="608" height="854" rx="16" fill="url(#rmBg)"/>
+  <rect x="0.5" y="0.5" width="607" height="853" rx="15.5" fill="none" stroke="#0f172a" stroke-opacity="0.12"/>
+  <rect x="20" y="20" width="168" height="62" rx="12" fill="#ffffff" stroke="#0f172a" stroke-opacity="0.12"/>
+  <g transform="translate(34 35)"><rect x="0" y="0" width="32" height="32" rx="8" fill="#38bdf8" fill-opacity="0.16"/><g transform="translate(7 7) scale(0.75)" fill="none" stroke="#2a83b0" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" color="#2a83b0"><rect x="3" y="4.5" width="18" height="15" rx="2.2"/><path d="M3 9.2h18"/><circle cx="6.4" cy="6.9" r=".7" fill="currentColor" stroke="none"/></g></g>
+  <text x="74" y="57" class="sans" font-size="14" font-weight="650" fill="#0f172a">AI agent</text>
+  <line x1="104" y1="82" x2="104" y2="842" stroke="#5b6678" stroke-opacity="0.45" stroke-width="1.2" stroke-dasharray="4 5"/>
+  <rect x="220" y="20" width="168" height="62" rx="12" fill="#ffffff" stroke="#0f172a" stroke-opacity="0.12"/>
+  <g transform="translate(234 35)"><rect x="0" y="0" width="32" height="32" rx="8" fill="#38bdf8" fill-opacity="0.16"/><g transform="translate(7 7) scale(0.75)" fill="none" stroke="#2a83b0" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" color="#2a83b0"><rect x="4" y="4" width="16" height="6.2" rx="1.6"/><rect x="4" y="13.8" width="16" height="6.2" rx="1.6"/><path d="M8 7.1h.01M8 16.9h.01" stroke-width="2"/></g></g>
+  <text x="274" y="57" class="sans" font-size="14" font-weight="650" fill="#0f172a">MCP server</text>
+  <line x1="304" y1="82" x2="304" y2="842" stroke="#5b6678" stroke-opacity="0.45" stroke-width="1.2" stroke-dasharray="4 5"/>
+  <rect x="420" y="20" width="168" height="62" rx="12" fill="#ffffff" stroke="#0f172a" stroke-opacity="0.12"/>
+  <g transform="translate(434 35)"><rect x="0" y="0" width="32" height="32" rx="8" fill="#38bdf8" fill-opacity="0.16"/><g transform="translate(7 7) scale(0.75)" fill="none" stroke="#2a83b0" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" color="#2a83b0"><ellipse cx="12" cy="6.2" rx="7.4" ry="3"/><path d="M4.6 6.2v11.6c0 1.6 3.3 3 7.4 3s7.4-1.4 7.4-3V6.2"/><path d="M4.6 12c0 1.6 3.3 3 7.4 3s7.4-1.4 7.4-3"/></g></g>
+  <text x="474" y="57" class="sans" font-size="14" font-weight="650" fill="#0f172a">KB</text>
+  <line x1="504" y1="82" x2="504" y2="842" stroke="#5b6678" stroke-opacity="0.45" stroke-width="1.2" stroke-dasharray="4 5"/>
+  <g class="msg" style="animation-delay:0s">
+    <line x1="104" y1="134" x2="295" y2="134" stroke="url(#rmM0)" stroke-width="2.4" class="seq-flow" style="animation-duration:1.4s"/>
+    <polygon points="304,134 295,129.4 295,138.6" fill="#2563eb"/>
+    <rect x="105.44" y="120" width="197.12" height="28" rx="9" fill="#f6f9fe" stroke="#16a34a" stroke-opacity="0.42"/>
+    <text x="204" y="138.5" text-anchor="middle" class="sans" font-size="13" font-weight="650" fill="#0f172a">create_design_brief(idea)</text>
+  </g>
+  <g class="msg" style="animation-delay:0.12s">
+    <line x1="304" y1="194" x2="495" y2="194" stroke="url(#rmM1)" stroke-width="2.4" class="seq-flow" style="animation-duration:1.4s"/>
+    <polygon points="504,194 495,189.4 495,198.6" fill="#2563eb"/>
+    <rect x="344.4" y="180" width="119.19" height="28" rx="9" fill="#f6f9fe" stroke="#16a34a" stroke-opacity="0.42"/>
+    <text x="404" y="198.5" text-anchor="middle" class="sans" font-size="13" font-weight="650" fill="#0f172a">match category</text>
+  </g>
+  <g class="msg" style="animation-delay:0.24s">
+    <line x1="504" y1="254" x2="313" y2="254" stroke="url(#rmM2)" stroke-width="2.4" class="seq-flow" style="animation-duration:1.4s"/>
+    <polygon points="304,254 313,249.4 313,258.6" fill="#2563eb"/>
+    <rect x="369.2" y="240" width="69.59" height="28" rx="9" fill="#f6f9fe" stroke="#16a34a" stroke-opacity="0.42"/>
+    <text x="404" y="258.5" text-anchor="middle" class="sans" font-size="13" font-weight="650" fill="#0f172a">profile</text>
+  </g>
+  <g class="msg" style="animation-delay:0.36s">
+    <line x1="304" y1="314" x2="113" y2="314" stroke="url(#rmM3)" stroke-width="2.4" class="seq-flow" style="animation-duration:1.4s"/>
+    <polygon points="104,314 113,309.4 113,318.6" fill="#2563eb"/>
+    <rect x="158.57" y="300" width="90.85" height="28" rx="9" fill="#f6f9fe" stroke="#16a34a" stroke-opacity="0.42"/>
+    <text x="204" y="318.5" text-anchor="middle" class="sans" font-size="13" font-weight="650" fill="#0f172a">brief JSON</text>
+  </g>
+  <g class="msg" style="animation-delay:0.48s">
+    <line x1="104" y1="374" x2="295" y2="374" stroke="url(#rmM4)" stroke-width="2" class="seq-flow" style="animation-duration:1.4s"/>
+    <polygon points="304,374 295,369.4 295,378.6" fill="#4f46e5"/>
+    <rect x="112.52" y="360" width="182.96" height="28" rx="9" fill="#f6f9fe" stroke="#2563eb" stroke-opacity="0.42"/>
+    <text x="204" y="378.5" text-anchor="middle" class="sans" font-size="13" font-weight="650" fill="#0f172a">analyze_references(...)</text>
+  </g>
+  <g class="msg" style="animation-delay:0.6s">
+    <line x1="304" y1="434" x2="495" y2="434" stroke="url(#rmM5)" stroke-width="2.4" class="seq-flow" style="animation-duration:1.4s"/>
+    <polygon points="504,434 495,429.4 495,438.6" fill="#2563eb"/>
+    <rect x="344.4" y="420" width="119.19" height="28" rx="9" fill="#f6f9fe" stroke="#16a34a" stroke-opacity="0.42"/>
+    <text x="404" y="438.5" text-anchor="middle" class="sans" font-size="13" font-weight="650" fill="#0f172a">style profiles</text>
+  </g>
+  <g class="msg" style="animation-delay:0.72s">
+    <line x1="304" y1="494" x2="113" y2="494" stroke="url(#rmM6)" stroke-width="2.4" class="seq-flow" style="animation-duration:1.4s"/>
+    <polygon points="104,494 113,489.4 113,498.6" fill="#2563eb"/>
+    <rect x="116.06" y="480" width="175.87" height="28" rx="9" fill="#f6f9fe" stroke="#16a34a" stroke-opacity="0.42"/>
+    <text x="204" y="498.5" text-anchor="middle" class="sans" font-size="13" font-weight="650" fill="#0f172a">patterns + constraints</text>
+  </g>
+  <g class="msg" style="animation-delay:0.84s">
+    <path d="M104 546 H152 V574 H112" fill="none" stroke="#2563eb" stroke-width="2.4" class="seq-flow" style="animation-duration:1.4s"/>
+    <polygon points="104,574 112,569.4 112,578.6" fill="#2563eb"/>
+    <rect x="61.32" y="510" width="133.36" height="28" rx="9" fill="#f6f9fe" stroke="#16a34a" stroke-opacity="0.42"/>
+    <text x="128" y="528.5" text-anchor="middle" class="sans" font-size="13" font-weight="650" fill="#0f172a">generate UI code</text>
+  </g>
+  <g class="msg" style="animation-delay:0.96s">
+    <line x1="104" y1="614" x2="295" y2="614" stroke="url(#rmM8)" stroke-width="2" class="seq-flow" style="animation-duration:1.4s"/>
+    <polygon points="304,614 295,609.4 295,618.6" fill="#4f46e5"/>
+    <rect x="123.15" y="600" width="161.7" height="28" rx="9" fill="#f6f9fe" stroke="#2563eb" stroke-opacity="0.42"/>
+    <text x="204" y="618.5" text-anchor="middle" class="sans" font-size="13" font-weight="650" fill="#0f172a">run_deslop_check(ui)</text>
+  </g>
+  <g class="msg" style="animation-delay:1.08s">
+    <line x1="304" y1="674" x2="113" y2="674" stroke="url(#rmM9)" stroke-width="2.4" class="seq-flow" style="animation-duration:1.4s"/>
+    <polygon points="104,674 113,669.4 113,678.6" fill="#2563eb"/>
+    <rect x="144.41" y="660" width="119.19" height="28" rx="9" fill="#f6f9fe" stroke="#16a34a" stroke-opacity="0.42"/>
+    <text x="204" y="678.5" text-anchor="middle" class="sans" font-size="13" font-weight="650" fill="#0f172a">issues + fixes</text>
+  </g>
+  <g class="msg" style="animation-delay:1.2s">
+    <line x1="104" y1="734" x2="295" y2="734" stroke="url(#rmM10)" stroke-width="2.4" class="seq-flow" style="animation-duration:1.4s"/>
+    <polygon points="304,734 295,729.4 295,738.6" fill="#2563eb"/>
+    <rect x="137.32" y="720" width="133.36" height="28" rx="9" fill="#f6f9fe" stroke="#16a34a" stroke-opacity="0.42"/>
+    <text x="204" y="738.5" text-anchor="middle" class="sans" font-size="13" font-weight="650" fill="#0f172a">score_screen(ui)</text>
+  </g>
+  <g class="msg" style="animation-delay:1.32s">
+    <line x1="304" y1="794" x2="113" y2="794" stroke="url(#rmM11)" stroke-width="2.4" class="seq-flow" style="animation-duration:1.4s"/>
+    <polygon points="104,794 113,789.4 113,798.6" fill="#2563eb"/>
+    <rect x="119.61" y="780" width="168.79" height="28" rx="9" fill="#f6f9fe" stroke="#16a34a" stroke-opacity="0.42"/>
+    <text x="204" y="798.5" text-anchor="middle" class="sans" font-size="13" font-weight="650" fill="#0f172a">scores + improvements</text>
+  </g>
+</svg>

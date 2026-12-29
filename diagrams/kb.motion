@@ -1,0 +1,12 @@
+diagram chart
+name kb
+title Design knowledge base, built in
+desc The bundled knowledge base ships 65 reference app suggestions, 52 screen templates, 17 default rules, 13 category profiles and 6 style profiles, all local with no network needed.
+unit entries
+accent #38bdf8
+
+row "Reference apps" 65 display="65" note="5 per category"
+row "Screen templates" 52 display="52" note="4 per category"
+row "Default rules" 17 display="17" note="layout · type · color · touch"
+row "Category profiles" 13 display="13" note="finance to social + default"
+row "Style profiles" 6 display="6" note="Apple HIG · M3 · Bento · ..."
