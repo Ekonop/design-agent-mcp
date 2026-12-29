@@ -147,11 +147,11 @@ _NEGATED_RE = re.compile(
 MAX_HTML_BYTES = 600_000
 MAX_REDIRECTS = 5
 REQUEST_HEADERS = {
-    "User-Agent": "Mozilla/5.0 (compatible; DesignAgentMCP/1.0; +local)",
+    "User-Agent": "Mozilla/5.0 (compatible; deslop-mcp/1.0; +local)",
     "Accept": "text/html,application/xhtml+xml,text/css;q=0.9,*/*;q=0.5",
 }
 
-ALLOW_PRIVATE_URLS_ENV = "DESIGN_AGENT_ALLOW_PRIVATE_URLS"
+ALLOW_PRIVATE_URLS_ENV = "DESLOP_ALLOW_PRIVATE_URLS"
 
 
 class BlockedUrlError(Exception):
@@ -349,7 +349,7 @@ def _validate_url_target(url: str) -> None:
     """Reject non-http(s) URLs and hosts resolving to non-public addresses.
 
     Every redirect hop is validated again by ``_fetch_page``. Set
-    ``DESIGN_AGENT_ALLOW_PRIVATE_URLS=1`` to allow loopback / private hosts (local testing).
+    ``DESLOP_ALLOW_PRIVATE_URLS=1`` to allow loopback / private hosts (local testing).
     """
     parsed = urlparse(url)
     if parsed.scheme not in ("http", "https") or not parsed.netloc:

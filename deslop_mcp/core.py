@@ -1,4 +1,4 @@
-"""Core logic for the Design Agent MCP server.
+"""Core logic for the deslop MCP server.
 
 Implements the Brief -> Reference -> Deslop -> Score workflow (Sapientaste-style):
 

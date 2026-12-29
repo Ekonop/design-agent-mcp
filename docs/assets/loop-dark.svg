@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 608 854" width="608" height="854" role="img" aria-label="The AI coding agent calls the design-agent MCP server over stdio: create a brief, analyse references, write the UI, then run the deslop check and score the screen.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 608 854" width="608" height="854" role="img" aria-label="The AI coding agent calls the deslop MCP server over stdio: create a brief, analyse references, write the UI, then run the deslop check and score the screen.">
   <title>Brief → Reference → Deslop → Score</title>
-  <desc>The AI coding agent calls the design-agent MCP server over stdio: create a brief, analyse references, write the UI, then run the deslop check and score the screen.</desc>
+  <desc>The AI coding agent calls the deslop MCP server over stdio: create a brief, analyse references, write the UI, then run the deslop check and score the screen.</desc>
   <defs>
     <style>
       .sans{font-family:-apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Inter, sans-serif}

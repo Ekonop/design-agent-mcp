@@ -5,7 +5,7 @@
     <style>
       .sans{font-family:-apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Inter, sans-serif}
       .mono{font-family:ui-monospace, "SF Mono", Menlo, Consolas, monospace}
-      .bar{transform-box:fill-box;transform-origin:left center;animation:rmGrow .95s cubic-bezier(.2,.7,.2,1) both}
+      .bar{transform-box:fill-box;transform-origin:left center;animation:rmGrow 0.95s cubic-bezier(.2,.7,.2,1) both}
       @keyframes rmGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
       @media (prefers-reduced-motion: reduce){.bar{animation:none!important}}
     </style>

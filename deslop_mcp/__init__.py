@@ -1,4 +1,4 @@
-"""Design Agent MCP server — a local Design Critic and Guide.
+"""deslop MCP server — a local Design Critic and Guide.
 
 The package implements the Brief -> Reference -> Deslop -> Score workflow
 (Sapientaste-style) and exposes it as MCP tools from ``server.py``.

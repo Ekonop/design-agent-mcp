@@ -1,4 +1,4 @@
-"""Tests for the Design Agent MCP server core logic."""
+"""Tests for the deslop MCP server core logic."""
 
 from __future__ import annotations
 
@@ -15,9 +15,9 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from design_agent import analysis, core
-from design_agent.knowledge import CATEGORY_PROFILES, STYLE_PROFILES
-from design_agent.models import ScreenScore
+from deslop_mcp import analysis, core
+from deslop_mcp.knowledge import CATEGORY_PROFILES, STYLE_PROFILES
+from deslop_mcp.models import ScreenScore
 
 
 class BriefTests(unittest.TestCase):
@@ -107,7 +107,7 @@ class ReferenceTests(unittest.TestCase):
         self.assertEqual(result.style_profiles[0], CATEGORY_PROFILES["habits"]["recommended_style"])
 
     def test_mixed_sources_do_not_add_kb_fallback(self) -> None:
-        with patch.dict(os.environ, {"DESIGN_AGENT_ALLOW_PRIVATE_URLS": ""}):
+        with patch.dict(os.environ, {"DESLOP_ALLOW_PRIVATE_URLS": ""}):
             result = core.analyze_references(
                 urls=["http://127.0.0.1:9/"],
                 descriptions=["Dark dashboard, bottom navigation, bold typography, rounded corners"],
@@ -182,7 +182,7 @@ class ParsingTests(unittest.TestCase):
         self.assertNotIn("glass", cleaned)
 
     def test_short_aliases_use_word_boundaries(self) -> None:
-        from design_agent.analysis import match_visual_cues
+        from deslop_mcp.analysis import match_visual_cues
 
         self.assertNotIn("bottom primary action", match_visual_cues("fabric store"))
         self.assertIn("bottom primary action", match_visual_cues("add a fab at the bottom"))
@@ -229,7 +229,7 @@ class UrlFetchTests(unittest.TestCase):
         )
         server, port = self._serve(page)
         try:
-            with patch.dict(os.environ, {"DESIGN_AGENT_ALLOW_PRIVATE_URLS": "1"}):
+            with patch.dict(os.environ, {"DESLOP_ALLOW_PRIVATE_URLS": "1"}):
                 result = core.analyze_references(urls=[f"http://127.0.0.1:{port}/"])
         finally:
             server.shutdown()
@@ -250,7 +250,7 @@ class UrlFetchTests(unittest.TestCase):
     def test_http_error_is_reported_as_fetch_failed(self) -> None:
         server, port = self._serve(b"<html><body>not found</body></html>")
         try:
-            with patch.dict(os.environ, {"DESIGN_AGENT_ALLOW_PRIVATE_URLS": "1"}):
+            with patch.dict(os.environ, {"DESLOP_ALLOW_PRIVATE_URLS": "1"}):
                 result = core.analyze_references(urls=[f"http://127.0.0.1:{port}/missing"])
         finally:
             server.shutdown()
@@ -261,17 +261,17 @@ class UrlFetchTests(unittest.TestCase):
         self.assertIn("Could not fetch page", first.notes or "")
 
     def test_loopback_blocked_by_default(self) -> None:
-        with patch.dict(os.environ, {"DESIGN_AGENT_ALLOW_PRIVATE_URLS": ""}):
+        with patch.dict(os.environ, {"DESLOP_ALLOW_PRIVATE_URLS": ""}):
             result = core.analyze_references(urls=["http://127.0.0.1:9/"])
         first = result.results[0]
         self.assertEqual(first.status, "fetch_failed")
         self.assertIn("blocked", (first.notes or "").lower())
-        self.assertIn("DESIGN_AGENT_ALLOW_PRIVATE_URLS", first.notes or "")
+        self.assertIn("DESLOP_ALLOW_PRIVATE_URLS", first.notes or "")
 
     def test_client_rendered_empty_page_falls_back_to_knowledge_base(self) -> None:
         server, port = self._serve(b"<!doctype html><html><body><div id='root'></div></body></html>")
         try:
-            with patch.dict(os.environ, {"DESIGN_AGENT_ALLOW_PRIVATE_URLS": "1"}):
+            with patch.dict(os.environ, {"DESLOP_ALLOW_PRIVATE_URLS": "1"}):
                 result = core.analyze_references(urls=[f"http://127.0.0.1:{port}/"])
         finally:
             server.shutdown()
@@ -316,9 +316,9 @@ class MockedFetchTests(unittest.TestCase):
         core.reset_session()
 
     def _analyze(self, side_effect):
-        with patch.dict(os.environ, {"DESIGN_AGENT_ALLOW_PRIVATE_URLS": ""}), patch(
-            "design_agent.analysis.socket.getaddrinfo", side_effect=_public_getaddrinfo
-        ), patch("design_agent.analysis.requests.get", side_effect=side_effect):
+        with patch.dict(os.environ, {"DESLOP_ALLOW_PRIVATE_URLS": ""}), patch(
+            "deslop_mcp.analysis.socket.getaddrinfo", side_effect=_public_getaddrinfo
+        ), patch("deslop_mcp.analysis.requests.get", side_effect=side_effect):
             return analysis.analyze_url("https://example.com/")
 
     def test_redirect_to_private_host_is_blocked_on_second_hop(self) -> None:

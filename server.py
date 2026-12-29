@@ -1,4 +1,4 @@
-"""Design Agent MCP server — a local Design Critic and Guide for mobile apps.
+"""deslop MCP server — a local Design Critic and Guide for mobile apps.
 
 Run it as a stdio MCP server:
 
@@ -35,8 +35,8 @@ from pydantic import Field, ValidationError
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
-from design_agent import core
-from design_agent.models import (
+from deslop_mcp import core
+from deslop_mcp.models import (
     ActiveRules,
     DesignBrief,
     DeslopReport,
@@ -45,13 +45,13 @@ from design_agent.models import (
     ScreenScore,
 )
 
-logger = logging.getLogger("design_agent")
+logger = logging.getLogger("deslop")
 
 
 def _configure_logging() -> None:
     if logger.handlers:
         return
-    level_name = os.getenv("DESIGN_AGENT_LOG_LEVEL", "INFO").upper()
+    level_name = os.getenv("DESLOP_LOG_LEVEL", "INFO").upper()
     level = getattr(logging, level_name, logging.INFO)
     logger.setLevel(level)
     handler = logging.StreamHandler(sys.stderr)
@@ -59,12 +59,12 @@ def _configure_logging() -> None:
     logger.addHandler(handler)
     logger.propagate = False
 
-    file_log = os.getenv("DESIGN_AGENT_LOG_FILE")
+    file_log = os.getenv("DESLOP_LOG_FILE")
     if file_log:
         try:
             file_handler = logging.FileHandler(file_log, encoding="utf-8")
         except OSError as exc:
-            logger.warning("DESIGN_AGENT_LOG_FILE %r is not writable (%s); file logging disabled", file_log, exc)
+            logger.warning("DESLOP_LOG_FILE %r is not writable (%s); file logging disabled", file_log, exc)
         else:
             file_handler.setFormatter(logging.Formatter("[%(asctime)s] %(name)s %(levelname)s %(message)s"))
             logger.addHandler(file_handler)
@@ -125,7 +125,7 @@ def _guard(tool: str):
 
 
 server = MCPServer(
-    name="design-agent",
+    name="deslop",
     instructions=(
         "Design critic and guide for mobile apps. Workflow: create_design_brief -> analyze_references -> "
         "generate the UI code -> run_deslop_check -> score_screen. Tools are local and offline-first; "

@@ -1,7 +1,7 @@
 diagram sequence
 name loop
 title Brief → Reference → Deslop → Score
-desc The AI coding agent calls the design-agent MCP server over stdio: create a brief, analyse references, write the UI, then run the deslop check and score the screen.
+desc The AI coding agent calls the deslop MCP server over stdio: create a brief, analyse references, write the UI, then run the deslop check and score the screen.
 accent #38bdf8
 speed 1.0
 

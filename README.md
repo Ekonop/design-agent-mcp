@@ -1,10 +1,10 @@
 <div align="center">
 
-# design-agent-mcp
+# deslop-mcp
 
 **A local Design Critic and Guide for mobile app UI — an MCP server with the loop built in: Brief → Reference → Deslop → Score.**
 
-[![tests](https://github.com/Ekonop/design-agent-mcp/actions/workflows/tests.yml/badge.svg)](https://github.com/Ekonop/design-agent-mcp/actions/workflows/tests.yml)
+[![tests](https://github.com/Ekonop/deslop-mcp/actions/workflows/tests.yml/badge.svg)](https://github.com/Ekonop/deslop-mcp/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![MCP](https://img.shields.io/badge/MCP-stdio-38bdf8.svg)](#connect-your-ai-agent)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776ab.svg)](pyproject.toml)
@@ -21,7 +21,7 @@
 
 </div>
 
-`design-agent-mcp` turns the design-critique workflow into six MCP tools your coding agent
+`deslop-mcp` turns the design-critique workflow into six MCP tools your coding agent
 (Claude Code, Cursor, Codex, …) can call over stdio:
 
 - **`create_design_brief`** — one sentence in, a structured JSON brief out: product name,
@@ -48,8 +48,8 @@ go to stderr so stdout stays a clean MCP stream.
 ## Quick start
 
 ```bash
-git clone https://github.com/Ekonop/design-agent-mcp.git
-cd design-agent-mcp
+git clone https://github.com/Ekonop/deslop-mcp.git
+cd deslop-mcp
 python3 -m venv .venv
 .venv/bin/pip install "mcp>=2.4" pydantic requests
 .venv/bin/python server.py                       # starts the stdio MCP server
@@ -69,9 +69,9 @@ virtualenv Python and `server.py`:
 ```json
 {
   "mcpServers": {
-    "design-agent": {
-      "command": "/absolute/path/to/design-agent-mcp/.venv/bin/python",
-      "args": ["/absolute/path/to/design-agent-mcp/server.py"]
+    "deslop": {
+      "command": "/absolute/path/to/deslop-mcp/.venv/bin/python",
+      "args": ["/absolute/path/to/deslop-mcp/server.py"]
     }
   }
 }
@@ -80,14 +80,14 @@ virtualenv Python and `server.py`:
 Claude Code:
 
 ```bash
-claude mcp add design-agent -- /absolute/path/to/design-agent-mcp/.venv/bin/python /absolute/path/to/design-agent-mcp/server.py
+claude mcp add deslop -- /absolute/path/to/deslop-mcp/.venv/bin/python /absolute/path/to/deslop-mcp/server.py
 ```
 
 Environment variables:
 
-- `DESIGN_AGENT_LOG_LEVEL` — log verbosity (default `INFO`).
-- `DESIGN_AGENT_LOG_FILE` — optional path to mirror interaction logs into a file.
-- `DESIGN_AGENT_ALLOW_PRIVATE_URLS` — URL fetching rejects hosts that resolve to non-public
+- `DESLOP_LOG_LEVEL` — log verbosity (default `INFO`).
+- `DESLOP_LOG_FILE` — optional path to mirror interaction logs into a file.
+- `DESLOP_ALLOW_PRIVATE_URLS` — URL fetching rejects hosts that resolve to non-public
   addresses (loopback, private, link-local) by default; set to `1` to allow local references
   (used by the URL tests).
 
@@ -96,7 +96,7 @@ Environment variables:
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/loop-dark.svg" />
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/loop-light.svg" />
-  <img src="docs/assets/loop-dark.svg" width="680" alt="The AI coding agent calls the design-agent MCP server over stdio: create a brief, analyse references, write the UI, then run the deslop check and score the screen." />
+  <img src="docs/assets/loop-dark.svg" width="680" alt="The AI coding agent calls the deslop MCP server over stdio: create a brief, analyse references, write the UI, then run the deslop check and score the screen." />
 </picture>
 
 1. **Brief** — `create_design_brief("an expense tracker")`
@@ -151,7 +151,7 @@ All inputs are validated with Pydantic; failures come back as clean MCP tool err
 ```text
 .
 ├── server.py                    # MCP entry point: 6 tools over stdio
-├── design_agent/
+├── deslop_mcp/
 │   ├── models.py                # Pydantic input/output models for every tool
 │   ├── knowledge.py             # default rules, style profiles, category profiles
 │   ├── analysis.py              # URL fetching, visual-cue extraction, KB fallback
@@ -160,7 +160,7 @@ All inputs are validated with Pydantic; failures come back as clean MCP tool err
 ├── docs/assets/                 # generated dark/light SVG pairs
 ├── examples/run_workflow.py     # drives the full workflow over stdio
 ├── tests/
-│   ├── test_design_agent.py     # unit tests + offline URL fetch test (local HTTP server)
+│   ├── test_deslop_mcp.py     # unit tests + offline URL fetch test (local HTTP server)
 │   └── test_server_stdio.py     # integration test: launches server.py via stdio
 └── .github/workflows/tests.yml  # CI: unittest on Python 3.11 and 3.13
 ```
@@ -194,7 +194,7 @@ MCP stdio roundtrip that launches `server.py` and calls every tool.
   reveal little. Failed fetches are reported per URL; when nothing could be analysed, the
   knowledge-base style profiles are included as a fallback. Hosts resolving to non-public
   addresses (loopback, private, link-local) are blocked by default — set
-  `DESIGN_AGENT_ALLOW_PRIVATE_URLS=1` to allow local references.
+  `DESLOP_ALLOW_PRIVATE_URLS=1` to allow local references.
 - URL fetching is sequential with an 8 s per-request timeout. Host validation resolves the
   hostname just before the request, so DNS rebinding is not defended against — only pass URLs
   you trust.

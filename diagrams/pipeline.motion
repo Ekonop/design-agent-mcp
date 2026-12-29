@@ -1,6 +1,6 @@
 diagram flow
 name pipeline
-title Design Agent pipeline
+title deslop pipeline
 desc An app idea moves through a structured brief, a reference pass, a deslop check and a scored review, turning one sentence into a merge-ready mobile UI.
 band one idea · four critique stages
 accent #38bdf8

@@ -1,5 +1,5 @@
 [project]
-name = "design-agent-mcp"
+name = "deslop-mcp"
 version = "0.1.0"
 description = "Local Design Critic and Guide MCP server: Brief -> Reference -> Deslop -> Score for mobile UI work"
 requires-python = ">=3.11"
