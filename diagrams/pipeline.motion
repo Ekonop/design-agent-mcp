@@ -1,0 +1,29 @@
+diagram flow
+name pipeline
+title Design Agent pipeline
+desc An app idea moves through a structured brief, a reference pass, a deslop check and a scored review, turning one sentence into a merge-ready mobile UI.
+band one idea · four critique stages
+accent #38bdf8
+speed 1.0
+
+node idea "App idea" col=0 icon=spark tag="one sentence"
+  item "expense tracker"
+  item "habit tracker"
+
+node brief "Design brief" col=1 icon=layers tag="create_design_brief"
+  item "3-5 screens + actions"
+  item "constraints + style"
+  item "reference apps"
+
+node refs "References" col=2 icon=globe tag="analyze_references"
+  item "URLs or descriptions"
+  item "spacing · type · color"
+  item "style profiles"
+
+node critique "Critique" col=3 icon=shield tag="deslop + score"
+  item "AI-generic fixes"
+  item "scores 1-10"
+
+link idea brief "JSON brief" sub="create_design_brief" style=fwd tone=signal
+link brief refs "reference pass" sub="analyze_references" style=fwd tone=media
+link refs critique "polish loop" sub="deslop + score" style=fwd tone=accent

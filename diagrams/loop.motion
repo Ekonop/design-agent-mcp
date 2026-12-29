@@ -1,0 +1,23 @@
+diagram sequence
+name loop
+title Brief → Reference → Deslop → Score
+desc The AI coding agent calls the design-agent MCP server over stdio: create a brief, analyse references, write the UI, then run the deslop check and score the screen.
+accent #38bdf8
+speed 1.0
+
+participant agent "AI agent" icon=browser
+participant mcp "MCP server" icon=server
+participant kb "KB" icon=database
+
+message agent mcp "create_design_brief(idea)"
+message mcp kb "match category"
+message kb mcp "profile"
+message mcp agent "brief JSON" tone=media
+message agent mcp "analyze_references(...)" tone=signal
+message mcp kb "style profiles"
+message mcp agent "patterns + constraints" tone=media
+message agent agent "generate UI code"
+message agent mcp "run_deslop_check(ui)" tone=signal
+message mcp agent "issues + fixes"
+message agent mcp "score_screen(ui)"
+message mcp agent "scores + improvements" tone=media

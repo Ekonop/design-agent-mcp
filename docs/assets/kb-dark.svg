@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 350" width="820" height="350" role="img" aria-label="The bundled knowledge base ships 65 reference app suggestions, 52 screen templates, 17 default rules, 13 category profiles and 6 style profiles, all local with no network needed.">
+  <title>Design knowledge base, built in</title>
+  <desc>The bundled knowledge base ships 65 reference app suggestions, 52 screen templates, 17 default rules, 13 category profiles and 6 style profiles, all local with no network needed.</desc>
+  <defs>
+    <style>
+      .sans{font-family:-apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Inter, sans-serif}
+      .mono{font-family:ui-monospace, "SF Mono", Menlo, Consolas, monospace}
+      .bar{transform-box:fill-box;transform-origin:left center;animation:rmGrow .95s cubic-bezier(.2,.7,.2,1) both}
+      @keyframes rmGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+      @media (prefers-reduced-motion: reduce){.bar{animation:none!important}}
+    </style>
+    <linearGradient id="rmBg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#0b0d13"/><stop offset="100%" stop-color="#111622"/></linearGradient>
+    <linearGradient id="rmBar0" gradientUnits="userSpaceOnUse" x1="210" y1="0" x2="700" y2="0"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#7ed4fa"/></linearGradient>
+    <linearGradient id="rmBar1" gradientUnits="userSpaceOnUse" x1="210" y1="0" x2="700" y2="0"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#7ed4fa"/></linearGradient>
+    <linearGradient id="rmBar2" gradientUnits="userSpaceOnUse" x1="210" y1="0" x2="700" y2="0"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#7ed4fa"/></linearGradient>
+    <linearGradient id="rmBar3" gradientUnits="userSpaceOnUse" x1="210" y1="0" x2="700" y2="0"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#7ed4fa"/></linearGradient>
+    <linearGradient id="rmBar4" gradientUnits="userSpaceOnUse" x1="210" y1="0" x2="700" y2="0"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#7ed4fa"/></linearGradient>
+  </defs>
+
+  <rect x="0" y="0" width="820" height="350" rx="16" fill="url(#rmBg)"/>
+  <rect x="0.5" y="0.5" width="819" height="349" rx="15.5" fill="none" stroke="#ffffff" stroke-opacity="0.12"/>
+  <text x="24" y="34" class="sans" font-size="15" font-weight="650" fill="#f4f4f5">Design knowledge base, built in</text>
+  <text x="796" y="34" text-anchor="end" class="mono" font-size="11.5" fill="#9ca3af">entries</text>
+  <line x1="332.5" y1="50" x2="332.5" y2="326" stroke="#ffffff" stroke-opacity="0.10" stroke-dasharray="3 4"/>
+  <line x1="455" y1="50" x2="455" y2="326" stroke="#ffffff" stroke-opacity="0.10" stroke-dasharray="3 4"/>
+  <line x1="577.5" y1="50" x2="577.5" y2="326" stroke="#ffffff" stroke-opacity="0.10" stroke-dasharray="3 4"/>
+  <line x1="700" y1="50" x2="700" y2="326" stroke="#ffffff" stroke-opacity="0.10" stroke-dasharray="3 4"/>
+  <text x="24" y="81" class="sans" font-size="12.5" font-weight="550" fill="#f4f4f5">Reference apps</text>
+  <text x="24" y="93" class="sans" font-size="10.5" fill="#9ca3af">5 per category</text>
+  <rect x="210" y="69" width="490" height="22" rx="6" fill="#ffffff" fill-opacity="0.06"/>
+  <rect class="bar" x="210" y="69" width="453.7" height="22" rx="6" fill="url(#rmBar0)" style="animation-delay:0s"/>
+  <text x="796" y="84.5" text-anchor="end" class="sans" font-size="12.5" font-weight="650" fill="#f4f4f5">65</text>
+  <text x="24" y="137" class="sans" font-size="12.5" font-weight="550" fill="#f4f4f5">Screen templates</text>
+  <text x="24" y="149" class="sans" font-size="10.5" fill="#9ca3af">4 per category</text>
+  <rect x="210" y="125" width="490" height="22" rx="6" fill="#ffffff" fill-opacity="0.06"/>
+  <rect class="bar" x="210" y="125" width="362.96" height="22" rx="6" fill="url(#rmBar1)" style="animation-delay:0.06s"/>
+  <text x="796" y="140.5" text-anchor="end" class="sans" font-size="12.5" font-weight="650" fill="#f4f4f5">52</text>
+  <text x="24" y="193" class="sans" font-size="12.5" font-weight="550" fill="#f4f4f5">Default rules</text>
+  <text x="24" y="205" class="sans" font-size="10.5" fill="#9ca3af">layout · type · color · touch</text>
+  <rect x="210" y="181" width="490" height="22" rx="6" fill="#ffffff" fill-opacity="0.06"/>
+  <rect class="bar" x="210" y="181" width="118.66" height="22" rx="6" fill="url(#rmBar2)" style="animation-delay:0.12s"/>
+  <text x="796" y="196.5" text-anchor="end" class="sans" font-size="12.5" font-weight="650" fill="#f4f4f5">17</text>
+  <text x="24" y="249" class="sans" font-size="12.5" font-weight="550" fill="#f4f4f5">Category profiles</text>
+  <text x="24" y="261" class="sans" font-size="10.5" fill="#9ca3af">finance to social + default</text>
+  <rect x="210" y="237" width="490" height="22" rx="6" fill="#ffffff" fill-opacity="0.06"/>
+  <rect class="bar" x="210" y="237" width="90.74" height="22" rx="6" fill="url(#rmBar3)" style="animation-delay:0.18s"/>
+  <text x="796" y="252.5" text-anchor="end" class="sans" font-size="12.5" font-weight="650" fill="#f4f4f5">13</text>
+  <text x="24" y="305" class="sans" font-size="12.5" font-weight="550" fill="#f4f4f5">Style profiles</text>
+  <text x="24" y="317" class="sans" font-size="10.5" fill="#9ca3af">Apple HIG · M3 · Bento · ...</text>
+  <rect x="210" y="293" width="490" height="22" rx="6" fill="#ffffff" fill-opacity="0.06"/>
+  <rect class="bar" x="210" y="293" width="41.88" height="22" rx="6" fill="url(#rmBar4)" style="animation-delay:0.24s"/>
+  <text x="796" y="308.5" text-anchor="end" class="sans" font-size="12.5" font-weight="650" fill="#f4f4f5">6</text>
+</svg>
