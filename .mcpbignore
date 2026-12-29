@@ -1,0 +1,13 @@
+.git
+.github
+.venv
+__pycache__
+*.pyc
+tests
+diagrams
+docs
+examples
+dist
+*.mcpb
+server.json
+glama.json

@@ -45,6 +45,16 @@ Everything is deterministic, offline-first, and runs locally: no API keys, no ne
 knowledge base (network access happens only when you pass `urls` to `analyze_references`), and logs
 go to stderr so stdout stays a clean MCP stream.
 
+## Install
+
+Listed in the [official MCP Registry](https://registry.modelcontextprotocol.io)
+as `io.github.Ekonop/deslop-mcp`. Clients that support MCPB bundles can install
+[`deslop-mcp.mcpb`](https://github.com/Ekonop/deslop-mcp/releases/latest) directly
+(one file; dependencies are resolved by uv on first launch). Otherwise clone
+and run from source:
+
+<!-- mcp-name: io.github.Ekonop/deslop-mcp -->
+
 ## Quick start
 
 ```bash

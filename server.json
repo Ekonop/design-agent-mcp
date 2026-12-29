@@ -1,0 +1,21 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.Ekonop/deslop-mcp",
+  "title": "Deslop — Design Critic",
+  "description": "Design critic MCP: brief, reference, deslop check and scoring for mobile UI.",
+  "version": "0.1.0",
+  "repository": {
+    "url": "https://github.com/Ekonop/deslop-mcp",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/Ekonop/deslop-mcp/releases/download/v0.1.0/deslop-mcp.mcpb",
+      "fileSha256": "d37b345a98d43e2484245427d4612601983f2ee21669c17a3d95ba5402275181",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "manifest_version": "0.4",
+  "name": "deslop-mcp",
+  "display_name": "Deslop — Design Critic",
+  "version": "0.1.0",
+  "description": "Local Design Critic and Guide for mobile UI: Brief, Reference, Deslop, Score. Deterministic, offline-first, no API keys.",
+  "long_description": "Deslop turns the design-critique workflow into six MCP tools your coding agent can call over stdio: create_design_brief, generate_reference_list, analyze_references, run_deslop_check (catches AI-generic UI tells with a concrete fix for each), score_screen, and get_all_rules. Everything runs locally; network access happens only when you pass URLs to analyze_references.",
+  "author": {
+    "name": "Vansh Pratap Singh",
+    "url": "https://github.com/Ekonop"
+  },
+  "homepage": "https://github.com/Ekonop/deslop-mcp",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Ekonop/deslop-mcp"
+  },
+  "license": "MIT",
+  "keywords": ["design", "ui", "critique", "mobile", "anti-slop"],
+  "server": {
+    "type": "uv",
+    "entry_point": "server.py",
+    "mcp_config": {
+      "command": "uv",
+      "args": ["run", "--directory", "${__dirname}", "server.py"]
+    }
+  },
+  "tools": [
+    { "name": "create_design_brief", "description": "One sentence in, structured JSON brief out: persona, key screens, constraints, style, reference apps." },
+    { "name": "generate_reference_list", "description": "3-5 popular apps to study for the category." },
+    { "name": "analyze_references", "description": "Extract spacing, typography, colour and layout constraints from reference URLs or descriptions." },
+    { "name": "run_deslop_check", "description": "Catch AI-generic UI tells (indigo defaults, bland gradients, off-grid spacing, card-everything, glow) with a fix for each." },
+    { "name": "score_screen", "description": "Score cognitive load, visual clarity and thumb-friendliness 1-10 with targeted improvements." },
+    { "name": "get_all_rules", "description": "Every design constraint active in the session." }
+  ],
+  "compatibility": {
+    "platforms": ["darwin", "win32", "linux"],
+    "runtimes": { "python": ">=3.11" }
+  }
+}
