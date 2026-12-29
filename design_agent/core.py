@@ -13,7 +13,6 @@ from __future__ import annotations
 import hashlib
 import re
 import threading
-import time
 from collections import Counter
 from dataclasses import dataclass, field
 
@@ -40,9 +39,6 @@ from .models import (
     ScreenScore,
     ScoreScreenInput,
 )
-
-MAX_TOTAL_URL_SECONDS = 25.0
-PER_URL_TIMEOUT_SECONDS = 8.0
 
 # ---------------------------------------------------------------------------
 # Session state (lightweight, in-process, resets on restart)
@@ -216,22 +212,8 @@ def analyze_references(
     resolved_category = analysis.resolve_category(inp.category, search_text)
 
     results: list[ReferenceResult] = []
-    deadline = time.monotonic() + MAX_TOTAL_URL_SECONDS
     for url in inp.urls:
-        remaining = deadline - time.monotonic()
-        if remaining <= 0.5:
-            results.append(
-                ReferenceResult(
-                    source=url,
-                    kind="url",
-                    status="fetch_failed",
-                    notes=f"Skipped: the total URL fetch budget ({MAX_TOTAL_URL_SECONDS:.0f} s) is exhausted.",
-                )
-            )
-            continue
-        results.append(
-            analysis.analyze_url(url, timeout=min(PER_URL_TIMEOUT_SECONDS, remaining), deadline=deadline)
-        )
+        results.append(analysis.analyze_url(url))
     for i, description in enumerate(inp.descriptions):
         results.append(analysis.analyze_description(description, i + 1))
 
@@ -480,7 +462,7 @@ def run_deslop_check(
         )
 
     # 6. Glass/blur
-    if _BACKDROP_RE.search(code) if code else False:
+    if code and analysis.count_backdrop_filters(code) > 0:
         glass_hits = True
     else:
         glass_hits = bool(re.search(r"glass|frosted|\bblur\b|backdrop-filter", desc, re.IGNORECASE))

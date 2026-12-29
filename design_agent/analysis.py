@@ -7,7 +7,6 @@ import ipaddress
 import os
 import re
 import socket
-import time
 from collections import Counter
 from typing import Literal
 from urllib.parse import urljoin, urlparse
@@ -275,6 +274,15 @@ def _media_query_dark(html: str) -> bool:
     return bool(re.search(r"prefers-color-scheme\s*:\s*dark", html, re.IGNORECASE))
 
 
+def count_backdrop_filters(html: str) -> int:
+    """Count real backdrop-filter declarations (none / initial / unset do not count)."""
+    return sum(
+        1
+        for decl in BACKDROP_RE.findall(html or "")
+        if decl.strip().lower() not in ("none", "initial", "unset")
+    )
+
+
 def _background_is_dark(html: str) -> bool | None:
     bgs = re.findall(
         r"background(?:-color)?\s*:\s*#(" + _HEX_BODY + r")\b",
@@ -369,22 +377,13 @@ def _validate_url_target(url: str) -> None:
             )
 
 
-def _fetch_page(url: str, timeout: float, deadline: float | None = None) -> tuple[str, str]:
-    """Fetch a URL with a size cap, validating every redirect hop against non-public addresses.
-
-    ``deadline`` (a ``time.monotonic()`` value) caps the whole redirect chain, not just one hop.
-    """
+def _fetch_page(url: str, timeout: float) -> tuple[str, str]:
+    """Fetch a URL with a size cap, validating every redirect hop against non-public addresses."""
     current = url
     for _hop in range(MAX_REDIRECTS + 1):
         _validate_url_target(current)
-        hop_timeout = timeout
-        if deadline is not None:
-            remaining = deadline - time.monotonic()
-            if remaining <= 0.1:
-                raise BlockedUrlError("URL fetch time budget exhausted")
-            hop_timeout = min(timeout, remaining)
         with requests.get(
-            current, headers=REQUEST_HEADERS, timeout=hop_timeout, stream=True, allow_redirects=False
+            current, headers=REQUEST_HEADERS, timeout=timeout, stream=True, allow_redirects=False
         ) as resp:
             if resp.status_code in (301, 302, 303, 307, 308):
                 location = resp.headers.get("location")
@@ -414,7 +413,7 @@ def _fetch_page(url: str, timeout: float, deadline: float | None = None) -> tupl
     raise BlockedUrlError(f"too many redirects (max {MAX_REDIRECTS})")
 
 
-def analyze_url(url: str, timeout: float = 8.0, deadline: float | None = None) -> ReferenceResult:
+def analyze_url(url: str, timeout: float = 8.0) -> ReferenceResult:
     """Fetch a URL and extract concrete UI patterns from its HTML/CSS."""
     normalized = _normalize_url(url)
     parsed = urlparse(normalized)
@@ -427,7 +426,7 @@ def analyze_url(url: str, timeout: float = 8.0, deadline: float | None = None) -
         )
 
     try:
-        final_url, html = _fetch_page(normalized, timeout, deadline)
+        final_url, html = _fetch_page(normalized, timeout)
     except BlockedUrlError as exc:
         return ReferenceResult(
             source=url,
@@ -463,7 +462,7 @@ def analyze_url(url: str, timeout: float = 8.0, deadline: float | None = None) -
     bg_dark = _background_is_dark(html)
     dark_mode = bool(bg_dark) if bg_dark is not None else _media_query_dark(html)
     gradients = len(GRADIENT_RE.findall(html))
-    glass = len(BACKDROP_RE.findall(html))
+    glass = count_backdrop_filters(html)
     shadows = SHADOW_RE.findall(html)
 
     # Radius
@@ -557,7 +556,7 @@ def analyze_url(url: str, timeout: float = 8.0, deadline: float | None = None) -
         color_usage_parts.append(f"{len(shadows)} box-shadow declaration(s)")
     color_usage = "; ".join(color_usage_parts) or None
 
-    notes_parts = [f"Final URL: {final_url}"]
+    notes_parts = [f"Final URL: {_redact_credentials(final_url)}"]
     if title:
         notes_parts.append(f"Title: {title}")
     if not text:

@@ -179,7 +179,7 @@ readme-motion check docs/assets
 .venv/bin/python -m unittest discover -s tests -v
 ```
 
-53 tests cover briefs (determinism, validation, screen count), references (descriptions,
+55 tests cover briefs (determinism, validation, screen count), references (descriptions,
 knowledge-base fallback, URL extraction/404/redirect validation/credential redaction against a
 local HTTP server or mocked HTTP, blocked loopback, client-rendered empty pages), parsing helpers
 (hex with alpha, spacing vs font-size, negation), deslop (sloppy vs clean screens, negated
@@ -195,6 +195,9 @@ MCP stdio roundtrip that launches `server.py` and calls every tool.
   knowledge-base style profiles are included as a fallback. Hosts resolving to non-public
   addresses (loopback, private, link-local) are blocked by default — set
   `DESIGN_AGENT_ALLOW_PRIVATE_URLS=1` to allow local references.
+- URL fetching is sequential with an 8 s per-request timeout. Host validation resolves the
+  hostname just before the request, so DNS rebinding is not defended against — only pass URLs
+  you trust.
 - Scores are estimates based on cues in the text/code (mentions of bottom-anchored actions,
   contrast, touch-target sizes), not measurements of a rendered screen.
 - Session state for `get_all_rules` lives in the server process and resets on restart.

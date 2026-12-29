@@ -390,12 +390,25 @@ class MockedFetchTests(unittest.TestCase):
         result = self._analyze(lambda url, **kwargs: _FakeResponse(200, {"content-type": "text/html"}, html))
         self.assertIsNone(result.button_placement)
 
-    def test_url_budget_skips_remaining_urls(self) -> None:
-        with patch.object(core, "MAX_TOTAL_URL_SECONDS", 0.0):
-            result = core.analyze_references(urls=["https://example.com/"])
-        first = result.results[0]
-        self.assertEqual(first.status, "fetch_failed")
-        self.assertIn("budget", (first.notes or "").lower())
+    def test_final_url_credentials_are_redacted(self) -> None:
+        html = b"<html><head><title>Page</title></head><body><h1>Dark mode dashboard</h1></body></html>"
+        result = self._analyze(
+            lambda url, **kwargs: _FakeResponse(
+                200, {"content-type": "text/html"}, html, url="https://user:secret@example.com/final"
+            )
+        )
+        self.assertEqual(result.status, "analyzed")
+        self.assertNotIn("secret", result.notes or "")
+        self.assertIn("https://example.com/final", result.notes or "")
+
+    def test_backdrop_filter_none_is_not_glass(self) -> None:
+        html = (
+            b"<html><head><title>Site</title><style>.x { backdrop-filter: none; }</style></head>"
+            b"<body><h1>Dashboard</h1></body></html>"
+        )
+        result = self._analyze(lambda url, **kwargs: _FakeResponse(200, {"content-type": "text/html"}, html))
+        self.assertNotIn("glassmorphism", result.visual_keywords)
+        self.assertNotIn("backdrop blur", (result.color_usage or "").lower())
 
 
 class DeslopTests(unittest.TestCase):
@@ -480,6 +493,14 @@ class DeslopTests(unittest.TestCase):
         report = core.run_deslop_check("Dashboard with bold titles and 16px body, #6366f1ff buttons")
         traits = {issue.trait for issue in report.issues}
         self.assertIn("generic AI colors", traits)
+
+    def test_backdrop_filter_none_is_not_glass_in_code(self) -> None:
+        report = core.run_deslop_check(
+            "Settings screen with bold 28px titles and 16px body",
+            ".x { backdrop-filter: none; }",
+        )
+        traits = {issue.trait for issue in report.issues}
+        self.assertNotIn("glassmorphism", traits)
 
 
 class ScoringTests(unittest.TestCase):
