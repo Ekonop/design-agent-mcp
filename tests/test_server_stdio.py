@@ -38,12 +38,21 @@ class ServerIntegrationTests(unittest.TestCase):
                     self.assertFalse(brief.is_error, msg=brief.content)
                     data = brief.structured_content
                     self.assertIsNotNone(data)
-                    self.assertEqual(data["category"], "Personal finance / expense tracking")
+                    self.assertEqual(data["category"], "finance")
+                    self.assertEqual(data["category_label"], "Personal finance / expense tracking")
                     self.assertGreaterEqual(len(data["core_screens"]), 3)
+
+                    ref_list = await session.call_tool("generate_reference_list", {"idea": "habit tracker"})
+                    self.assertFalse(ref_list.is_error, msg=ref_list.content)
+                    self.assertEqual(ref_list.structured_content["category"], "habits")
+                    self.assertGreaterEqual(len(ref_list.structured_content["apps"]), 3)
 
                     refs = await session.call_tool(
                         "analyze_references",
-                        {"descriptions": ["Dark dashboard with bottom navigation and bold typography"]},
+                        {
+                            "descriptions": ["Dark dashboard with bottom navigation and bold typography"],
+                            "context": "iOS app, portrait only",
+                        },
                     )
                     self.assertFalse(refs.is_error, msg=refs.content)
                     self.assertTrue(refs.structured_content["inferred_constraints"])
@@ -68,11 +77,18 @@ class ServerIntegrationTests(unittest.TestCase):
 
                     rules = await session.call_tool("get_all_rules", {})
                     self.assertFalse(rules.is_error, msg=rules.content)
-                    self.assertTrue(rules.structured_content["rules"])
+                    rule_data = rules.structured_content
+                    self.assertTrue(rule_data["rules"])
+                    self.assertEqual(rule_data["context"], "iOS app, portrait only")
+                    self.assertTrue(any(rule["source"] == "brief" for rule in rule_data["rules"]))
+                    self.assertTrue(any(rule["source"] == "references" for rule in rule_data["rules"]))
+                    self.assertIn("generate_reference_list", rule_data["session_calls"])
 
                     # Invalid input should come back as a clean tool error, not a crash
                     bad = await session.call_tool("create_design_brief", {"idea": " "})
                     self.assertTrue(bad.is_error)
+                    bad_refs = await session.call_tool("generate_reference_list", {"idea": " "})
+                    self.assertTrue(bad_refs.is_error)
 
         asyncio.run(run())
 

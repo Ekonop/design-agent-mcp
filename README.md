@@ -31,7 +31,7 @@
 - **`analyze_references`** — fetches URLs (or reads descriptions), extracts spacing, typography,
   color usage, button placement and visual keywords, and distills concrete constraints; falls
   back to a built-in style knowledge base (Apple HIG, Material Design 3, Bento Grids, …) when
-  there is nothing to fetch.
+  no references are given or nothing could be analysed.
 - **`run_deslop_check`** — catches the "AI-generic" tells: centered symmetry, indigo/purple
   defaults, bland gradients, off-grid spacing (8 px vs 16 px mix-ups), missing hierarchy,
   card-everything, glass, glow, emoji/marketing copy, pure black/white — with a concrete fix
@@ -41,8 +41,9 @@
 - **`get_all_rules`** — every design constraint active in the session (defaults + what the
   earlier calls added).
 
-Everything is deterministic, offline-first, and runs locally: no API keys, no network required
-for the knowledge base, and logs go to stderr so stdout stays a clean MCP stream.
+Everything is deterministic, offline-first, and runs locally: no API keys, no network needed for the
+knowledge base (network access happens only when you pass `urls` to `analyze_references`), and logs
+go to stderr so stdout stays a clean MCP stream.
 
 ## Quick start
 
@@ -82,8 +83,13 @@ Claude Code:
 claude mcp add design-agent -- /absolute/path/to/design-agent-mcp/.venv/bin/python /absolute/path/to/design-agent-mcp/server.py
 ```
 
-Environment variables: `DESIGN_AGENT_LOG_LEVEL` (default `INFO`) and `DESIGN_AGENT_LOG_FILE`
-(optional path to mirror interaction logs into a file).
+Environment variables:
+
+- `DESIGN_AGENT_LOG_LEVEL` — log verbosity (default `INFO`).
+- `DESIGN_AGENT_LOG_FILE` — optional path to mirror interaction logs into a file.
+- `DESIGN_AGENT_ALLOW_PRIVATE_URLS` — URL fetching rejects hosts that resolve to non-public
+  addresses (loopback, private, link-local) by default; set to `1` to allow local references
+  (used by the URL tests).
 
 ## Recommended workflow
 
@@ -102,14 +108,16 @@ Environment variables: `DESIGN_AGENT_LOG_LEVEL` (default `INFO`) and `DESIGN_AGE
 6. **Rules** — `get_all_rules()` to see everything active in the session
 
 The server keeps a light in-process session (context string, accumulated rules and style
-profiles, call counts) for `get_all_rules`; each tool's result depends only on its own inputs.
-A `context` string can be passed to any tool and is remembered in the session.
+profiles, call counts) for `get_all_rules`. Every other tool is stateless in its inputs: its
+result depends only on its own arguments. `create_design_brief`, `analyze_references`,
+`run_deslop_check` and `score_screen` accept an optional `context` string that is remembered in
+the session.
 
 ## Tools at a glance
 
 | Tool | Inputs | Output highlights |
 |---|---|---|
-| `create_design_brief` | `idea`, `context?` | app_name, tagline, category, target_audience, user_goals, core_screens (3–5, each with `primary_action`), design_constraints, recommended_style, reference_apps |
+| `create_design_brief` | `idea`, `context?` | app_name, tagline, category (key) + category_label, target_audience, user_goals, core_screens (3–5, each with `primary_action`), design_constraints, recommended_style, reference_apps |
 | `generate_reference_list` | `idea`, `category?` | category, apps (3–5), why |
 | `analyze_references` | `urls?`, `descriptions?`, `category?`, `context?` | per-source visual keywords, spacing, typography, color usage, button placement; inferred_constraints; style_profiles; summary |
 | `run_deslop_check` | `screen_description`, `code_snippet?`, `context?` | is_ai_generic, slop_score (0–100), issues (trait, severity, evidence, fix), fixes |
@@ -171,18 +179,22 @@ readme-motion check docs/assets
 .venv/bin/python -m unittest discover -s tests -v
 ```
 
-16 tests cover briefs (determinism, validation, screen count), references (descriptions,
-knowledge-base fallback, URL extraction against a local HTTP server, graceful failures),
-deslop (sloppy vs clean screens, code-only snippets), scoring bounds/averaging, session rule
-accumulation, and a real MCP stdio roundtrip that launches `server.py` and calls every tool.
+39 tests cover briefs (determinism, validation, screen count), references (descriptions,
+knowledge-base fallback, URL extraction and 404 handling against a local HTTP server, blocked
+loopback, client-rendered empty pages), parsing helpers (hex with alpha, spacing vs font-size),
+deslop (sloppy vs clean screens, negated mentions, code-only snippets), scoring bounds/averaging,
+session rules/context/dedupe, and a real MCP stdio roundtrip that launches `server.py` and
+calls every tool.
 
 ## Limitations
 
 - The critique is **heuristic and deterministic** (regex + weighted rules over the description
   and code you pass); there is no LLM inside the server and no screenshot or pixel analysis.
 - URL analysis reads raw HTML and inline CSS only — heavily client-rendered pages (JS SPAs)
-  reveal little; failed fetches are reported per URL and fall back to the knowledge-base
-  profiles.
+  reveal little. Failed fetches are reported per URL; when nothing could be analysed, the
+  knowledge-base style profiles are included as a fallback. Hosts resolving to non-public
+  addresses (loopback, private, link-local) are blocked by default — set
+  `DESIGN_AGENT_ALLOW_PRIVATE_URLS=1` to allow local references.
 - Scores are estimates based on cues in the text/code (mentions of bottom-anchored actions,
   contrast, touch-target sizes), not measurements of a rendered screen.
 - Session state for `get_all_rules` lives in the server process and resets on restart.

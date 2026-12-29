@@ -335,7 +335,7 @@ CATEGORY_PROFILES: dict[str, dict[str, Any]] = {
     },
     "fitness": {
         "label": "Fitness & workout tracking",
-        "keywords": ["fitness", "workout", "gym", "exercise", "run", "running", "training", "run", "спорт", "трениров", "фитнес"],
+        "keywords": ["fitness", "workout", "gym", "exercise", "run", "running", "training", "спорт", "трениров", "фитнес"],
         "tagline": "Log every set without breaking your rest timer.",
         "audience": "Gym-goers and home exercisers (20-45) who log sets between reps and want fast entry plus visible progress trends.",
         "user_goals": ["Log a set in under 3 taps", "Follow a workout plan without losing place", "See strength or volume progress over weeks"],
@@ -378,7 +378,7 @@ CATEGORY_PROFILES: dict[str, dict[str, Any]] = {
     },
     "tasks": {
         "label": "Tasks & productivity",
-        "keywords": ["task", "todo", "to-do", "productivity", "project", "planner", "schedule", "задач", "дел", "план"],
+        "keywords": ["task", "todo", "to-do", "productivity", "project", "planner", "schedule", "задач", "план"],
         "tagline": "A calm inbox that turns intentions into next actions.",
         "audience": "Knowledge workers juggling several projects who need a fast inbox, clear due dates, and a calm view of the next action.",
         "user_goals": ["Capture a task in one line", "See today's priorities without noise", "Organize into projects and due dates"],
@@ -464,7 +464,7 @@ CATEGORY_PROFILES: dict[str, dict[str, Any]] = {
     },
     "meditation": {
         "label": "Meditation & mindfulness",
-        "keywords": ["meditat", "mindful", "breath", "calm", "anxiety", "sleep", "медитац", "дыхан"],
+        "keywords": ["meditat", "mindful", "breath", "calm", "anxiety", "медитац", "дыхан"],
         "tagline": "A quiet minute that fits your day.",
         "audience": "Stressed professionals and beginners who want short guided sessions and gentle progress cues without pressure.",
         "user_goals": ["Start a session in two taps", "Pick a session by mood or length", "Build a gentle daily streak"],
@@ -507,7 +507,7 @@ CATEGORY_PROFILES: dict[str, dict[str, Any]] = {
     },
     "food": {
         "label": "Food, recipes & meal planning",
-        "keywords": ["recipe", "cook", "meal", "food", "kitchen", "grocery", "diet", "рецепт", "ед", "кухн"],
+        "keywords": ["recipe", "cook", "meal", "food", "kitchen", "grocery", "diet", "рецепт", "еда", "еду", "кухн"],
         "tagline": "Plan the week, cook tonight, shop once.",
         "audience": "Home cooks who want to plan meals, shop smarter, and cook without switching between apps.",
         "user_goals": ["Find a recipe that fits the time and pantry", "Plan meals for the week", "Turn a meal plan into a shopping list"],
@@ -636,7 +636,7 @@ CATEGORY_PROFILES: dict[str, dict[str, Any]] = {
     },
     "health": {
         "label": "Health & wellbeing",
-        "keywords": ["health", "symptom", "medication", "pill", "sleep", "mood", "water", "health", "здоров", "сон", "настроен", "вод"],
+        "keywords": ["health", "symptom", "medication", "pill", "sleep", "mood", "water", "health", "здоров", "сон", "настроен"],
         "tagline": "A clear daily picture of how you feel and why.",
         "audience": "People managing a chronic condition or building health awareness who need fast logging and trustworthy, calm data presentation.",
         "user_goals": ["Log a symptom or measurement in seconds", "Spot trends across weeks", "Share a clean summary with a doctor"],

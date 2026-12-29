@@ -1,18 +1,19 @@
 """Core logic for the Design Agent MCP server.
 
-Implements the Sapientaste-style workflow:
+Implements the Brief -> Reference -> Deslop -> Score workflow (Sapientaste-style):
 
     create_design_brief -> analyze_references -> (generate UI) -> run_deslop_check -> score_screen
 
-The module is stateless in its inputs/outputs; a small in-process session is kept
+Tool results depend only on their own inputs; a small in-process session is kept
 for `get_all_rules` and for accumulating context across calls in one workflow.
 """
 
 from __future__ import annotations
 
 import hashlib
-import logging
 import re
+import threading
+import time
 from collections import Counter
 from dataclasses import dataclass, field
 
@@ -40,7 +41,8 @@ from .models import (
     ScoreScreenInput,
 )
 
-logger = logging.getLogger("design_agent")
+MAX_TOTAL_URL_SECONDS = 25.0
+PER_URL_TIMEOUT_SECONDS = 8.0
 
 # ---------------------------------------------------------------------------
 # Session state (lightweight, in-process, resets on restart)
@@ -56,12 +58,14 @@ class SessionState:
 
 
 _session = SessionState()
+_session_lock = threading.Lock()
 
 
 def reset_session() -> None:
     """Clear the in-process session (used by tests and on explicit reset)."""
     global _session
-    _session = SessionState()
+    with _session_lock:
+        _session = SessionState()
 
 
 def get_session() -> SessionState:
@@ -69,29 +73,35 @@ def get_session() -> SessionState:
 
 
 def _record_call(tool: str) -> None:
-    _session.calls[tool] += 1
+    with _session_lock:
+        _session.calls[tool] += 1
 
 
 def _note_context(context: str | None) -> None:
     if context and context.strip():
-        _session.context = context.strip()
+        with _session_lock:
+            _session.context = context.strip()
 
 
 def _rule_id(prefix: str, text: str) -> str:
-    return f"{prefix}-{hashlib.sha256(text.encode('utf-8')).hexdigest()[:8]}"
+    return f"{prefix}-{hashlib.sha256(text.encode('utf-8')).hexdigest()[:12]}"
 
 
 def _add_rules(rules: list[RuleEntry]) -> None:
-    existing = {r.rule for r in _session.rules}
-    for rule in rules:
-        if rule.rule not in existing:
-            _session.rules.append(rule)
-            existing.add(rule.rule)
+    with _session_lock:
+        existing = {r.rule for r in _session.rules}
+        for rule in rules:
+            if rule.rule not in existing:
+                _session.rules.append(rule)
+                existing.add(rule.rule)
 
 
 def _add_style_profile(name: str | None) -> None:
-    if name and name not in _session.style_profiles:
-        _session.style_profiles.append(name)
+    if not name:
+        return
+    with _session_lock:
+        if name not in _session.style_profiles:
+            _session.style_profiles.append(name)
 
 
 # ---------------------------------------------------------------------------
@@ -130,7 +140,8 @@ def create_design_brief(idea: str, context: str | None = None) -> DesignBrief:
     brief = DesignBrief(
         app_name=_generate_app_name(inp.idea, category),
         tagline=profile["tagline"],
-        category=profile["label"],
+        category=category,
+        category_label=profile["label"],
         target_audience=profile["audience"],
         user_goals=list(profile["user_goals"]),
         core_screens=screens_for(category),
@@ -178,6 +189,17 @@ def generate_reference_list(idea: str, category: str | None = None) -> Reference
 # ---------------------------------------------------------------------------
 
 
+def _has_evidence(result: ReferenceResult) -> bool:
+    """True when an analysed result actually extracted at least one pattern."""
+    return bool(
+        result.visual_keywords
+        or result.spacing
+        or result.typography
+        or result.color_usage
+        or result.button_placement
+    )
+
+
 def analyze_references(
     urls: list[str] | None = None,
     descriptions: list[str] | None = None,
@@ -193,13 +215,24 @@ def analyze_references(
     resolved_category = analysis.resolve_category(inp.category, search_text)
 
     results: list[ReferenceResult] = []
+    deadline = time.monotonic() + MAX_TOTAL_URL_SECONDS
     for url in inp.urls:
-        results.append(analysis.analyze_url(url))
+        remaining = deadline - time.monotonic()
+        if remaining <= 0.5:
+            results.append(
+                ReferenceResult(
+                    source=url,
+                    kind="url",
+                    status="fetch_failed",
+                    notes=f"Skipped: the total URL fetch budget ({MAX_TOTAL_URL_SECONDS:.0f} s) is exhausted.",
+                )
+            )
+            continue
+        results.append(analysis.analyze_url(url, timeout=min(PER_URL_TIMEOUT_SECONDS, remaining)))
     for i, description in enumerate(inp.descriptions):
         results.append(analysis.analyze_description(description, i + 1))
 
-    failed_urls = [r for r in results if r.kind == "url" and r.status == "fetch_failed"]
-    succeeded = [r for r in results if r.status == "analyzed" and r.kind != "knowledge_base"]
+    succeeded = [r for r in results if r.status == "analyzed" and r.kind != "knowledge_base" and _has_evidence(r)]
     recommended = CATEGORY_PROFILES[resolved_category].get("recommended_style")
 
     kb_results: list[ReferenceResult] = []
@@ -271,7 +304,7 @@ _SPACING_DECL_RE = analysis.SPACING_DECL_RE
 _FONT_SIZE_RE = analysis.FONT_SIZE_RE
 _SYMMETRY_RE = re.compile(
     r"\bsymmetr|center|centre|equal (?:cards|tiles|columns|boxes|elements|cells)"
-    r"|50\s*/\s*50|uniform|po\s*centru|по\s*центру|\bсимметр|равномерн",
+    r"|50\s*/\s*50|uniform|по\s*центру|\bсимметр|равномерн",
     re.IGNORECASE,
 )
 _HIERARCHY_WORDS_RE = re.compile(
@@ -296,9 +329,6 @@ _GENERIC_COPY_RE = re.compile(
     r"elevate your|next-level|one-stop|all-in-one|cutting-edge|boost your|transform your",
     re.IGNORECASE,
 )
-_FONT_FAMILY_RE = analysis.FONT_FAMILY_RE
-_RADIUS_RE = analysis.RADIUS_RE
-_HEX_RE = analysis.HEX_COLOR_RE
 _AI_DEFAULT_COLORS = analysis.AI_DEFAULT_COLORS
 
 _SEVERITY_WEIGHT = {"low": 8, "medium": 15, "high": 25}
@@ -327,7 +357,8 @@ def run_deslop_check(
     _record_call("run_deslop_check")
     _note_context(inp.context)
 
-    desc = inp.screen_description
+    # Negated mentions ("no gradients", "instead of shadows") must not read as traits.
+    desc = analysis.strip_negated(inp.screen_description)
     code = inp.code_snippet or ""
     combined = f"{desc}\n{code}".lower()
     issues: list[DeslopIssue] = []
@@ -338,10 +369,10 @@ def run_deslop_check(
     symmetry_hits = _SYMMETRY_RE.findall(desc)
     center_code_hits = len(_CENTER_CODE_RE.findall(code)) if code else 0
     equal_grid = bool(_EQUAL_GRID_RE.search(code)) if code else False
-    if symmetry_hits or equal_grid:
+    if symmetry_hits or equal_grid or center_code_hits >= 2:
         is_strong = bool(equal_grid) or center_code_hits >= 2
         first_match = _SYMMETRY_RE.search(desc)
-        evidence = first_match.group(0) if first_match else ("equal-width grid columns" if equal_grid else "centered alignment")
+        evidence = first_match.group(0) if first_match else ("equal-width grid columns" if equal_grid else "centered alignment in code")
         if re.search(r"dashboard|chart|summary|kpi|metric", desc, re.IGNORECASE):
             fix = "Use an asymmetric 2:1 grid for the dashboard (main chart spans 2 columns, stats column 1). Left-align section headings; center at most one hero element."
         else:
@@ -382,12 +413,12 @@ def run_deslop_check(
             )
         )
 
-    # 3. Inconsistent spacing
+    # 3. Inconsistent spacing (code declarations + spacing values explicitly named in prose)
     code_spacing: list[int] = []
     if code:
         for declaration in _SPACING_DECL_RE.findall(code):
             code_spacing.extend(v for v in analysis.extract_px_values(declaration) if 3 <= v <= 64)
-    desc_spacing = [v for v in analysis.extract_px_values(desc) if 3 <= v <= 64]
+    desc_spacing = analysis.extract_described_spacing(desc)
     all_spacing = sorted(set(code_spacing + desc_spacing))
     off_grid = [v for v in all_spacing if v % 4 != 0]
     if off_grid or len(all_spacing) >= 6:
@@ -501,7 +532,7 @@ def run_deslop_check(
     # Score
     issues.sort(key=lambda issue: -_SEVERITY_WEIGHT[issue.severity])
     slop_score = min(100, sum(_SEVERITY_WEIGHT[issue.severity] for issue in issues))
-    is_ai_generic = slop_score >= 15 or any(issue.severity in ("medium", "high") for issue in issues)
+    is_ai_generic = slop_score >= 15
     fixes = [issue.fix for issue in issues]
     if not fixes:
         fixes = ["No obvious AI-generic traits detected. Keep spacing, hierarchy and accent intentional."]
@@ -537,7 +568,7 @@ def score_screen(
     _record_call("score_screen")
     _note_context(inp.context)
 
-    desc = inp.screen_description
+    desc = analysis.strip_negated(inp.screen_description)
     code = inp.code_snippet or ""
     combined = f"{desc}\n{code}".lower()
     desc_lower = desc.lower()
@@ -600,9 +631,9 @@ def score_screen(
 
     # Thumb-friendliness
     thumb = 7
-    if re.search(r"bottom|thumb|fab|tab bar|sticky|bottom nav|bottom primary|bottom sheet|bottom\s*$", desc_lower):
+    if re.search(r"\b(?:bottom|thumb|fab|tab bar|sticky|bottom nav|bottom sheet)\b", desc_lower):
         thumb += 2
-    if re.search(r"(touch target|tap target|large tap|big button|\b44\b|\b48\b|\b56\b|≥\s*44)", desc_lower):
+    if _TOUCH_TARGET_RE.search(desc_lower):
         thumb += 1
     if re.search(r"top right|top-right|header action|in the header|icon-only|tiny icons", desc_lower):
         thumb -= 1
@@ -614,7 +645,7 @@ def score_screen(
 
     total = round((cog + vis + thumb) / 3, 1)
 
-    # Improvements, weakest dimension first
+    # Improvements: evidence-based fixes first, then weakest dimension first
     dims = [("cognitive load", cog), ("visual clarity", vis), ("thumb-friendliness", thumb)]
     dims.sort(key=lambda item: item[1])
     improvements: list[str] = []
@@ -674,7 +705,12 @@ def score_screen(
 def get_all_rules() -> ActiveRules:
     """Return the full set of design constraints currently active in the session."""
     _record_call("get_all_rules")
-    rules = list(DEFAULT_RULES) + _session.rules
+    with _session_lock:
+        session_rules = list(_session.rules)
+        style_profiles = list(_session.style_profiles)
+        context = _session.context
+        session_calls = dict(sorted(_session.calls.items()))
+    rules = list(DEFAULT_RULES) + session_rules
 
     seen_ids: set[str] = set()
     seen_texts: set[str] = set()
@@ -688,7 +724,7 @@ def get_all_rules() -> ActiveRules:
 
     return ActiveRules(
         rules=unique,
-        active_style_profiles=list(_session.style_profiles),
-        context=_session.context,
-        session_calls=dict(sorted(_session.calls.items())),
+        active_style_profiles=style_profiles,
+        context=context,
+        session_calls=session_calls,
     )

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 # ---------------------------------------------------------------------------
@@ -37,6 +37,14 @@ class BriefInput(BaseModel):
 class ReferenceListInput(BaseModel):
     idea: str = Field(..., description="App idea or category description.", min_length=2, max_length=500)
     category: str | None = Field(default=None, description="Optional category hint.", max_length=100)
+
+    @field_validator("idea")
+    @classmethod
+    def _strip_idea(cls, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) < 2:
+            raise ValueError("idea must contain at least 2 characters")
+        return cleaned
 
 
 class AnalyzeReferencesInput(BaseModel):
@@ -125,7 +133,8 @@ class ScreenSpec(BaseModel):
 class DesignBrief(BaseModel):
     app_name: str = Field(description="Generated product name.")
     tagline: str = Field(description="One-line product positioning.")
-    category: str = Field(description="Detected app category / domain.")
+    category: str = Field(description="Internal category key, e.g. 'finance'.")
+    category_label: str = Field(description="Human-readable category label.")
     target_audience: str = Field(description="Specific target persona.")
     user_goals: list[str] = Field(description="Top user goals the product serves.")
     core_screens: list[ScreenSpec] = Field(description="3-5 key screens with their primary action.")
@@ -136,7 +145,7 @@ class DesignBrief(BaseModel):
 
 
 class ReferenceList(BaseModel):
-    category: str = Field(description="Category used for the suggestions.")
+    category: str = Field(description="Category key used for the suggestions, e.g. 'finance'.")
     apps: list[str] = Field(description="3-5 popular reference apps in this category.")
     why: str = Field(description="Why these apps are useful references.")
 
@@ -194,8 +203,19 @@ class ScreenScore(BaseModel):
     visual_clarity_score: int = Field(ge=1, le=10, description="10 = elements are distinct and readable.")
     thumb_friendly_score: int = Field(ge=1, le=10, description="10 = controls are reachable and large enough.")
     total_score: float = Field(ge=1, le=10, description="Average of the three scores.")
-    improvements: list[str] = Field(description="Specific changes, ordered by weakest dimension.")
+    improvements: list[str] = Field(
+        description="Specific changes: evidence-based fixes first, then fixes ordered by weakest dimension."
+    )
     strengths: list[str] = Field(default_factory=list, description="What already works well.")
+
+    @model_validator(mode="after")
+    def _total_matches_average(self) -> "ScreenScore":
+        expected = round(
+            (self.cognitive_load_score + self.visual_clarity_score + self.thumb_friendly_score) / 3, 1
+        )
+        if abs(self.total_score - expected) > 0.051:
+            raise ValueError(f"total_score must equal the average of the three scores ({expected})")
+        return self
 
 
 # ---------------------------------------------------------------------------
@@ -205,7 +225,10 @@ class ScreenScore(BaseModel):
 
 class RuleEntry(BaseModel):
     id: str = Field(description="Stable rule identifier, e.g. 'COLOR-03'.")
-    category: str = Field(description="Rule category: layout, typography, color, touch, hierarchy, content, states, motion.")
+    category: str = Field(
+        description="Rule category: layout, typography, color, touch, hierarchy, content, states, motion — "
+        "or the source group (brief, references, deslop) for session-added rules."
+    )
     rule: str = Field(description="The constraint itself.")
     source: Literal["default", "brief", "references", "deslop"] = Field(description="Where the rule came from.")
     rationale: str | None = Field(default=None, description="Why the rule exists.")

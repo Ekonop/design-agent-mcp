@@ -190,9 +190,10 @@ def run_deslop_check(
 ) -> DeslopReport:
     """Detect 'AI-generic' traits and suggest fixes.
 
-    Looks for overly symmetrical layouts, generic 'AI' colors (indigo/purple/blue
+    Looks for overly symmetrical layouts, generic 'AI' colors (indigo/purple/blue/pink
     defaults), bland gradients, inconsistent spacing (8px vs 16px mix-ups), lack of
-    visual hierarchy, glassmorphism, emoji/marketing copy, and pure black/white.
+    visual hierarchy, card-everything, glassmorphism, glow/soft-shadow, emoji/marketing
+    copy, and pure black/white. Negated mentions ("no gradients") are not flagged.
     """
     return core.run_deslop_check(screen_description, code_snippet, context)
 

@@ -1,21 +1,20 @@
 """Design Agent MCP server — a local Design Critic and Guide.
 
-The package implements the Sapientaste-style workflow:
-
-    Brief -> Reference -> Deslop -> Score
-
-and exposes it as MCP tools from ``server.py``.
+The package implements the Brief -> Reference -> Deslop -> Score workflow
+(Sapientaste-style) and exposes it as MCP tools from ``server.py``.
 """
 
 from .models import (
     ActiveRules,
     AnalyzeReferencesInput,
+    BriefInput,
     DesignBrief,
     DeslopCheckInput,
     DeslopIssue,
     DeslopReport,
     ReferenceAnalysis,
     ReferenceList,
+    ReferenceListInput,
     ReferenceResult,
     RuleEntry,
     ScreenScore,
@@ -26,12 +25,14 @@ from .models import (
 __all__ = [
     "ActiveRules",
     "AnalyzeReferencesInput",
+    "BriefInput",
     "DesignBrief",
     "DeslopCheckInput",
     "DeslopIssue",
     "DeslopReport",
     "ReferenceAnalysis",
     "ReferenceList",
+    "ReferenceListInput",
     "ReferenceResult",
     "RuleEntry",
     "ScreenScore",
