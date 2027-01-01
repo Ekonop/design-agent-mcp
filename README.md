@@ -2,6 +2,17 @@
 
 # deslop-mcp
 
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/architecture-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/architecture-light.svg" />
+    <img src="docs/assets/architecture-dark.svg" width="900" alt="A local Design Critic and Guide MCP server that walks coding agents through Brief, Reference, Deslop, and Score for mobile UI work." />
+  </picture>
+  <br />
+  <sub>Generated from <a href="diagrams/architecture.motion"><code>diagrams/architecture.motion</code></a> using <a href="https://github.com/Ekonop/readme-motion">readme-motion</a>.</sub>
+</p>
+
 **A local Design Critic and Guide for mobile app UI — an MCP server with the loop built in: Brief → Reference → Deslop → Score.**
 
 [![tests](https://github.com/Ekonop/deslop-mcp/actions/workflows/tests.yml/badge.svg)](https://github.com/Ekonop/deslop-mcp/actions/workflows/tests.yml)

@@ -1,0 +1,22 @@
+diagram flow
+name architecture
+title deslop-mcp Workflow
+desc A local Design Critic and Guide MCP server that walks coding agents through Brief, Reference, Deslop, and Score for mobile UI work.
+band MCP server · Brief → Reference → Deslop → Score
+accent #0284c7
+speed 1.0
+
+node agent "Coding Agent" col=0 icon=spark tag="MCP client"
+  item "Mobile UI task"
+  item "Draft screens & styles"
+
+node mcp "deslop-mcp" col=1 icon=shield tag="local MCP server"
+  item "Brief & reference checks"
+  item "Anti-slop critique rules"
+
+node result "Scored Output" col=2 icon=phone tag="polished UI"
+  item "Actionable deslop fixes"
+  item "Structured rubric score"
+
+link agent mcp "submit UI" sub="stdio MCP" style=bi tone=signal
+link mcp result "critique → score" sub="design guide" style=fwd tone=media
