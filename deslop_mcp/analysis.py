@@ -175,14 +175,18 @@ def normalize_hex(value: str) -> str:
     return "#" + value
 
 
-def extract_hex_colors(text: str) -> list[str]:
-    """Normalized hex colors in order of first appearance (deduplicated)."""
-    seen: list[str] = []
+def extract_hex_colors(text: str, *, dedupe: bool = True) -> list[str]:
+    """Normalized hex colors in order of first appearance (deduplicated by default)."""
+    colors: list[str] = []
+    seen: set[str] = set()
     for match in HEX_COLOR_RE.finditer(text or ""):
         color = normalize_hex(match.group(1))
-        if color not in seen:
-            seen.append(color)
-    return seen
+        if not dedupe:
+            colors.append(color)
+        elif color not in seen:
+            seen.add(color)
+            colors.append(color)
+    return colors
 
 
 def hex_luminance(color: str) -> float | None:
@@ -457,7 +461,7 @@ def analyze_url(url: str, timeout: float = 8.0) -> ReferenceResult:
     meta = _extract_meta(html)
 
     # Colors & theme
-    color_counts = Counter(extract_hex_colors(html))
+    color_counts = Counter(extract_hex_colors(html, dedupe=False))
     top_colors = [color for color, _ in color_counts.most_common(6)]
     bg_dark = _background_is_dark(html)
     dark_mode = bool(bg_dark) if bg_dark is not None else _media_query_dark(html)

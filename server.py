@@ -128,7 +128,7 @@ server = MCPServer(
     name="deslop",
     instructions=(
         "Design critic and guide for mobile apps. Workflow: create_design_brief -> analyze_references -> "
-        "generate the UI code -> run_deslop_check -> score_screen. Tools are local and offline-first; "
+        "generate the UI code -> run_deslop_check -> score_screen. Tools are local and offline-first. "
         "Each tool result depends only on its own inputs; a lightweight session accumulates "
         "rules and context for get_all_rules."
     ),
@@ -142,7 +142,7 @@ def create_design_brief(
         str,
         Field(description="One-sentence app idea, e.g. 'an expense tracker'.", min_length=2, max_length=500),
     ],
-    context: Annotated[str | None, Field(description="Optional extra context (platform, audience, brand notes).")] = None,
+    context: Annotated[str | None, Field(description="Optional extra context (platform, audience, brand notes).", max_length=2000)] = None,
 ) -> DesignBrief:
     """Create a structured design brief from a one-sentence app idea.
 
@@ -160,7 +160,7 @@ def generate_reference_list(
         str,
         Field(description="App idea or category description, e.g. 'habit tracker'.", min_length=2, max_length=500),
     ],
-    category: Annotated[str | None, Field(description="Optional category hint (e.g. 'habits', 'finance').")] = None,
+    category: Annotated[str | None, Field(description="Optional category hint (e.g. 'habits', 'finance').", max_length=100)] = None,
 ) -> ReferenceList:
     """Suggest 3-5 popular apps in the category of an idea, as future references."""
     return core.generate_reference_list(idea, category)
@@ -169,10 +169,10 @@ def generate_reference_list(
 @server.tool()
 @_guard("analyze_references")
 def analyze_references(
-    urls: Annotated[list[str], Field(description="Reference URLs to fetch and analyse. Fetching may fail (no network / client-rendered pages); failures fall back to the knowledge base.")] | None = None,
-    descriptions: Annotated[list[str], Field(description="Text descriptions of reference apps/screens when URLs are unavailable.")] | None = None,
-    category: Annotated[str | None, Field(description="Optional category hint (resolves the recommended style and the knowledge-base fallback).")] = None,
-    context: Annotated[str | None, Field(description="Optional extra context.")] = None,
+    urls: Annotated[list[str], Field(description="Reference URLs to fetch and analyse. Fetching may fail (no network / client-rendered pages); failures fall back to the knowledge base.", max_length=20)] | None = None,
+    descriptions: Annotated[list[str], Field(description="Text descriptions of reference apps/screens when URLs are unavailable.", max_length=20)] | None = None,
+    category: Annotated[str | None, Field(description="Optional category hint (resolves the recommended style and the knowledge-base fallback).", max_length=100)] = None,
+    context: Annotated[str | None, Field(description="Optional extra context.", max_length=2000)] = None,
 ) -> ReferenceAnalysis:
     """Analyse reference apps and distill concrete design constraints.
 
@@ -191,8 +191,8 @@ def run_deslop_check(
         str,
         Field(description="Description of the screen: layout, colors, typography, controls.", min_length=2, max_length=8000),
     ],
-    code_snippet: Annotated[str | None, Field(description="Optional UI code (HTML/CSS/JSX/SwiftUI/Flutter) to inspect.")] = None,
-    context: Annotated[str | None, Field(description="Optional extra context.")] = None,
+    code_snippet: Annotated[str | None, Field(description="Optional UI code (HTML/CSS/JSX/SwiftUI/Flutter) to inspect.", max_length=30000)] = None,
+    context: Annotated[str | None, Field(description="Optional extra context.", max_length=2000)] = None,
 ) -> DeslopReport:
     """Detect 'AI-generic' traits and suggest fixes.
 
@@ -211,8 +211,8 @@ def score_screen(
         str,
         Field(description="Description of the screen: layout, colors, typography, controls.", min_length=2, max_length=8000),
     ],
-    code_snippet: Annotated[str | None, Field(description="Optional UI code (HTML/CSS/JSX/SwiftUI/Flutter) to inspect.")] = None,
-    context: Annotated[str | None, Field(description="Optional extra context.")] = None,
+    code_snippet: Annotated[str | None, Field(description="Optional UI code (HTML/CSS/JSX/SwiftUI/Flutter) to inspect.", max_length=30000)] = None,
+    context: Annotated[str | None, Field(description="Optional extra context.", max_length=2000)] = None,
 ) -> ScreenScore:
     """Score a screen on cognitive load, visual clarity and thumb-friendliness (1-10).
 

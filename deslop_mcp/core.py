@@ -10,6 +10,7 @@ for `get_all_rules` and for accumulating context across calls in one workflow.
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import re
 import threading
@@ -66,7 +67,7 @@ def reset_session() -> None:
 
 def get_session() -> SessionState:
     with _session_lock:
-        return _session
+        return copy.deepcopy(_session)
 
 
 def _record_call(tool: str) -> None:
@@ -338,6 +339,50 @@ def _size_in_px(size: str, unit: str) -> float | None:
     return value
 
 
+_FUNC_CALL_RE = re.compile(r"\b[a-z-]+\([^()]*\)", re.IGNORECASE)
+_SHADOW_LENGTH_RE = re.compile(r"(-?\d+(?:\.\d+)?)(px|rem|em|pt)?\b", re.IGNORECASE)
+
+
+def _extract_shadow_blur_radii(declaration: str) -> list[int]:
+    """Return blur-radius values (in px) from a CSS box-shadow value."""
+    # Remove color/function calls (e.g. rgba(...), var(...)) and hex colors so commas/digits inside them don't confuse layer parsing.
+    stripped = declaration
+    while True:
+        updated = _FUNC_CALL_RE.sub(" ", stripped)
+        if updated == stripped:
+            break
+        stripped = updated
+    stripped = analysis.HEX_COLOR_RE.sub(" ", stripped)
+
+    blurs: list[int] = []
+    for layer in stripped.split(","):
+        cleaned = re.sub(r"\binset\b", " ", layer, flags=re.IGNORECASE).strip()
+        if not cleaned or cleaned.lower() in {"none", "initial", "unset", "inherit"}:
+            continue
+        lengths: list[float] = []
+        for raw_num, unit in _SHADOW_LENGTH_RE.findall(cleaned):
+            if unit:
+                px = _size_in_px(raw_num, unit if unit.lower() != "em" else "rem")
+                if px is not None:
+                    lengths.append(px)
+            else:
+                try:
+                    lengths.append(float(raw_num))
+                except ValueError:
+                    continue
+        if len(lengths) >= 3:
+            blurs.append(round(abs(lengths[2])))
+    return blurs
+
+
+def _is_light_mode(desc: str) -> bool:
+    """True when the description explicitly specifies a light theme without mentioning dark mode."""
+    lower = desc.lower()
+    if re.search(r"\bdark\s+(?:mode|theme|surface|ui|background)\b", lower):
+        return False
+    return bool(re.search(r"\blight\s+(?:mode|theme|surface|background)\b|\boff-white\b|\bwhite\s+background\b", lower))
+
+
 def run_deslop_check(
     screen_description: str,
     code_snippet: str | None = None,
@@ -382,12 +427,18 @@ def run_deslop_check(
     gradient_in_desc = bool(re.search(r"gradient|градиент", desc, re.IGNORECASE))
     if gradient_in_code or gradient_in_desc:
         hit = re.search(_GRADIENT_RE, code) if gradient_in_code else re.search(r"gradient|градиент", desc, re.IGNORECASE)
+        light_mode = _is_light_mode(desc)
+        gradient_fix = (
+            "Replace the full-screen purple/blue gradient with a flat off-white surface (#F7F7F5) plus a single accent. If a gradient is needed, confine it to a subtle same-hue tint (e.g. #FFFFFF to #F2F2EF)."
+            if light_mode
+            else "Replace the full-screen purple/blue gradient with a flat near-black surface (#0F1115) plus a single accent. If a gradient is needed, confine it to a subtle same-hue vignette (e.g. #17141F to #0F1115)."
+        )
         issues.append(
             DeslopIssue(
                 trait="bland gradient",
                 severity="medium",
                 evidence=(hit.group(0) if hit else "gradient")[:80],
-                fix="Replace the full-screen purple/blue gradient with a flat near-black surface (#0F1115) plus a single accent. If a gradient is needed, confine it to a subtle same-hue vignette (e.g. #17141F to #0F1115).",
+                fix=gradient_fix,
             )
         )
 
@@ -427,13 +478,13 @@ def run_deslop_check(
         )
 
     # 4. Lack of visual hierarchy
-    distinct_sizes = sorted(
-        {
-            round(value)
-            for size, unit in _FONT_SIZE_RE.findall(code)
-            if (value := _size_in_px(size, unit)) and 8 <= value <= 96
-        }
-    )
+    code_sizes = {
+        round(value)
+        for size, unit in _FONT_SIZE_RE.findall(code)
+        if (value := _size_in_px(size, unit)) and 8 <= value <= 96
+    }
+    desc_sizes = {v for v in analysis.extract_described_font_sizes(desc) if 8 <= v <= 96}
+    distinct_sizes = sorted(code_sizes | desc_sizes)
     hierarchy_words = _HIERARCHY_WORDS_RE.findall(desc)
     no_hierarchy_explicit = bool(_NO_HIERARCHY_RE.search(desc))
     same_size = bool(re.search(r"same size|uniform text|all text|identical (?:font|sizes|text)|everything sized the same", desc, re.IGNORECASE))
@@ -477,12 +528,13 @@ def run_deslop_check(
         )
 
     # 7. Glows / soft shadows
-    shadow_values: list[int] = []
-    if code:
-        for declaration in _SHADOW_RE.findall(code):
-            shadow_values.extend(v for v in analysis.extract_px_values(declaration) if v >= 8)
-    glow_mention = bool(re.search(r"glow|soft shadow|ambient shadow|drop shadow|shadow", desc, re.IGNORECASE))
-    if any(v >= 16 for v in shadow_values) or (glow_mention and not shadow_values):
+    shadow_declarations = _SHADOW_RE.findall(code) if code else []
+    shadow_blurs: list[int] = []
+    for declaration in shadow_declarations:
+        shadow_blurs.extend(_extract_shadow_blur_radii(declaration))
+    has_glow_word = bool(re.search(r"\bglow\b|soft shadow|ambient shadow", desc, re.IGNORECASE))
+    glow_mention = has_glow_word or bool(re.search(r"drop shadow|shadow", desc, re.IGNORECASE))
+    if any(v >= 16 for v in shadow_blurs) or has_glow_word or (glow_mention and not shadow_declarations):
         issues.append(
             DeslopIssue(
                 trait="glow / soft shadows",
@@ -589,7 +641,12 @@ def score_screen(
         cog -= 2
     elif clause_count > 6:
         cog -= 1
-    cta_count = len(re.findall(r"\b(?:button|cta|add|save|submit|continue|done|get started)\b", desc_lower))
+    cta_count = len(
+        re.findall(
+            r"\b(?:buttons?|ctas?|get started)\b|\b(?:add|save|submit|continue|done)\s+(?:button|cta|action)\b",
+            desc_lower,
+        )
+    )
     if cta_count >= 4:
         cog -= 1
     if re.search(r"cluttered|busy|crowded|dense|wall of text|tons of|too many", desc_lower):
@@ -641,7 +698,10 @@ def score_screen(
     dims.sort(key=lambda item: item[1])
     improvements: list[str] = []
     if "gradient" in cues:
-        improvements.append("Replace the decorative gradient with a flat near-black surface (#0F1115) plus a single accent.")
+        if _is_light_mode(desc):
+            improvements.append("Replace the decorative gradient with a flat off-white surface (#F7F7F5) plus a single accent.")
+        else:
+            improvements.append("Replace the decorative gradient with a flat near-black surface (#0F1115) plus a single accent.")
     if "glassmorphism" in cues or "glass" in desc_lower:
         improvements.append("Replace glass blur with an opaque elevated surface and a 1 px border.")
     if _EMOJI_RE.search(desc):

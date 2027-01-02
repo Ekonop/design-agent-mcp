@@ -611,5 +611,85 @@ class RulesTests(unittest.TestCase):
         self.assertEqual(rules.context, "tablet first")
 
 
+class RegressionTests(unittest.TestCase):
+    def setUp(self) -> None:
+        core.reset_session()
+
+    def test_extract_hex_colors_dedupe_false_preserves_frequency(self) -> None:
+        text = "#111111 #222222 #222222 #222222 #333333"
+        colors = analysis.extract_hex_colors(text, dedupe=False)
+        self.assertEqual(colors.count("#222222"), 3)
+        self.assertEqual(colors[0], "#111111")
+
+    def test_analyze_url_ranks_most_frequent_color_first(self) -> None:
+        html = (
+            "<html><head><style>"
+            ".a{color:#111111;background:#222222;border-color:#222222}"
+            ".b{color:#222222;fill:#222222;stroke:#333333}"
+            "</style></head><body><p>hi</p></body></html>"
+        )
+        with patch.object(analysis, "_fetch_page", return_value=("https://example.com", html)):
+            result = analysis.analyze_url("https://example.com")
+        self.assertIsNotNone(result.color_usage)
+        self.assertIn("#222222", result.color_usage or "")
+        # #222222 appears 4 times vs #111111 once, so #222222 must precede #111111.
+        self.assertLess((result.color_usage or "").index("#222222"), (result.color_usage or "").index("#111111"))
+
+    def test_get_session_returns_isolated_snapshot(self) -> None:
+        core.create_design_brief("an expense tracker", context="original context")
+        snap = core.get_session()
+        snap.context = "mutated"
+        snap.rules.clear()
+        snap.calls["fake"] = 99
+        fresh = core.get_session()
+        self.assertEqual(fresh.context, "original context")
+        self.assertTrue(fresh.rules)
+        self.assertNotIn("fake", fresh.calls)
+
+    def test_hard_offset_shadow_is_not_flagged_as_glow(self) -> None:
+        report = core.run_deslop_check(
+            "Brutalist card with hard offset shadow, title 28px, body 15px, 16px margins.",
+            code_snippet=".card { box-shadow: 0 16px 0 0 #141414; font-size: 28px; padding: 16px; }",
+        )
+        traits = {issue.trait for issue in report.issues}
+        self.assertNotIn("glow / soft shadows", traits)
+
+    def test_large_blur_shadow_is_still_flagged(self) -> None:
+        report = core.run_deslop_check(
+            "Dark card with title 28px, body 15px, 16px margins.",
+            code_snippet=".card { box-shadow: 0 4px 24px rgba(0, 0, 0, 0.35); }",
+        )
+        traits = {issue.trait for issue in report.issues}
+        self.assertIn("glow / soft shadows", traits)
+
+    def test_light_mode_gradient_fix_suggests_off_white(self) -> None:
+        report = core.run_deslop_check(
+            "Light mode dashboard with a full-screen purple gradient, title 28px, body 15px."
+        )
+        gradient_issues = [i for i in report.issues if i.trait == "bland gradient"]
+        self.assertEqual(len(gradient_issues), 1)
+        self.assertIn("#F7F7F5", gradient_issues[0].fix)
+        self.assertNotIn("#0F1115", gradient_issues[0].fix)
+
+        scored = core.score_screen("Light mode dashboard with a gradient background, title 28px, body 15px.")
+        self.assertTrue(any("#F7F7F5" in item for item in scored.improvements))
+
+    def test_described_font_sizes_count_as_hierarchy(self) -> None:
+        report = core.run_deslop_check(
+            "Clean flat screen with 16px margins, title 28px, body 15px, caption 12px, one primary action."
+        )
+        traits = {issue.trait for issue in report.issues}
+        self.assertNotIn("lack of visual hierarchy", traits)
+
+    def test_prose_action_verbs_do_not_inflate_cta_count(self) -> None:
+        base = core.score_screen(
+            "Minimal notes screen with title 28px and body 15px."
+        )
+        prose = core.score_screen(
+            "Minimal notes screen with title 28px and body 15px. Users add save submit continue done notes."
+        )
+        self.assertEqual(prose.cognitive_load_score, base.cognitive_load_score)
+
+
 if __name__ == "__main__":
     unittest.main()
